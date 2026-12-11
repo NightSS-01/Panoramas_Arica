@@ -23,4 +23,5 @@ urlpatterns = [
     path('panel/consultas/', views.panel_consultas, name='panel_consultas'),
     path('panel/consultas/<int:pk>/', views.panel_consulta_detalle, name='panel_consulta_detalle'),
     path('panel/reservas/', views.panel_reservas, name='panel_reservas'),
+    path('google/', views.google_login, name='google'),
 ]

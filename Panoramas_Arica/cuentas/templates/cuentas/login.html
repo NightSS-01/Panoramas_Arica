@@ -29,15 +29,11 @@
   </div>
 
   <button type="submit" class="btn btn-accent btn-pill w-100 py-2">Iniciar sesión</button>
+  
 </form>
-
 <div class="auth-separador"><span>o</span></div>
+{% include "cuentas/google_boton.html" %}
 
-<button type="button" class="btn btn-outline-pill btn-pill w-100 py-2">Continuar con Google</button>
-
-<p class="auth-aviso mt-3">
-  El ingreso con Google es solo demostrativo por ahora. Puedes entrar con tu correo y contraseña.
-</p>
 
 <p class="text-center small mt-4 mb-0">
   ¿Aún no tienes cuenta? <a href="{% url 'cuentas:registro' %}" class="auth-enlace">Créala aquí</a>
