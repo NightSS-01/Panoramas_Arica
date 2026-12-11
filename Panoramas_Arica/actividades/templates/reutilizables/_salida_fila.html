@@ -1,0 +1,29 @@
+<div class="campo-fila salida-fila">
+  {{ f.id }}
+  <div class="campo">
+    <label for="{{ f.fecha.id_for_label }}">Fecha</label>
+    {{ f.fecha }}
+    {% for e in f.fecha.errors %}<div class="campo__error">{{ e }}</div>{% endfor %}
+  </div>
+  <div class="campo">
+    <label for="{{ f.hora.id_for_label }}">Hora</label>
+    {{ f.hora }}
+    {% for e in f.hora.errors %}<div class="campo__error">{{ e }}</div>{% endfor %}
+  </div>
+  <div class="campo">
+    <label for="{{ f.cupos_totales.id_for_label }}">Cupos totales</label>
+    {{ f.cupos_totales }}
+    {% if f.instance.pk %}
+      <small class="campo__ayuda">{{ f.instance.cupos_reservados }} reservados · {{ f.instance.cupos_disponibles }} disponibles</small>
+    {% endif %}
+    {% for e in f.cupos_totales.errors %}<div class="campo__error">{{ e }}</div>{% endfor %}
+  </div>
+  <div class="campo">
+    {% if f.instance.pk %}
+      <label>{{ f.DELETE }} Quitar</label>
+    {% else %}
+      <button type="button" class="btn-panel salida-quitar">Quitar</button>
+    {% endif %}
+  </div>
+  {% for e in f.non_field_errors %}<div class="campo__error">{{ e }}</div>{% endfor %}
+</div>

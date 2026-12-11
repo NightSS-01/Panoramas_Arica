@@ -30,11 +30,7 @@
           {{ form.modalidad }}
           {% for e in form.modalidad.errors %}<div class="campo__error">{{ e }}</div>{% endfor %}
         </div>
-        <div class="campo">
-          <label for="{{ form.fecha.id_for_label }}">Fecha</label>
-          {{ form.fecha }}
-          {% for e in form.fecha.errors %}<div class="campo__error">{{ e }}</div>{% endfor %}
-        </div>
+        
       </div>
 
       <div class="campo">
@@ -44,12 +40,7 @@
       </div>
       
       <div class="campo-fila">
-        <div class="campo">
-          <label for="{{ form.cupos.id_for_label }}">Cupos disponibles</label>
-          {{ form.cupos }}
-          <small class="campo__ayuda">Fecha y cupos son obligatorios si la actividad es reservable.</small>
-          {% for e in form.cupos.errors %}<div class="campo__error">{{ e }}</div>{% endfor %}
-        </div>
+      
         <div class="campo">
           <label for="{{ form.precio.id_for_label }}">Precio por persona</label>
           {{ form.precio }}
@@ -57,7 +48,7 @@
           {% for e in form.precio.errors %}<div class="campo__error">{{ e }}</div>{% endfor %}
         </div>
       </div>
-
+      {% include 'reutilizables/_salidas.html' %}
       <div class="campo">
         <label for="{{ form.imagen.id_for_label }}">Imagen de la actividad</label>
         {% if actividad.imagen %}

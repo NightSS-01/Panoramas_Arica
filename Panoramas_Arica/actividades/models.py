@@ -86,10 +86,22 @@ class Disponibilidad(models.Model):
     )
     fecha = models.DateField()
     cupos = models.PositiveIntegerField()
+    hora = models.TimeField(null=True, blank=True)
+    cupos_totales = models.PositiveIntegerField(default=0)
+    cupos_reservados = models.PositiveIntegerField(default=0)
+
+    @property
+    def cupos_disponibles(self):
+        return max(self.cupos_totales - self.cupos_reservados, 0)
 
     class Meta:
-        ordering = ['fecha']
-        verbose_name_plural = 'disponibilidades'
+        ordering = ['fecha', 'hora']
+        constraints = [
+        models.CheckConstraint(
+            condition=models.Q(cupos_reservados__lte=models.F('cupos_totales')),
+            name='reservados_no_superan_totales',
+        ),
+    ]
 
     def __str__(self):
         return f'{self.actividad} · {self.fecha} · {self.cupos} cupos'

@@ -1,0 +1,35 @@
+<div class="campo">
+  <label>Fechas, horas y cupos *</label>
+  <small class="campo__ayuda">Obligatorio si la actividad es reservable. Las de difusión pueden no tener fechas.</small>
+  {{ formset.management_form }}
+  {% for e in formset.non_form_errors %}<div class="campo__error">{{ e }}</div>{% endfor %}
+
+  <div id="salidas-lista">
+    {% for f in formset %}{% include 'reutilizables/_salida_fila.html' with f=f %}{% endfor %}
+  </div>
+
+  <template id="salida-plantilla">
+    {% include 'reutilizables/_salida_fila.html' with f=formset.empty_form %}
+  </template>
+
+  <button type="button" id="salida-agregar" class="btn-panel">+ Agregar otra fecha</button>
+</div>
+
+<script>
+  (function () {
+    const lista = document.getElementById('salidas-lista');
+    const plantilla = document.getElementById('salida-plantilla');
+    const total = document.getElementById('{{ formset.management_form.TOTAL_FORMS.id_for_label }}');
+
+    document.getElementById('salida-agregar').addEventListener('click', function () {
+      const n = parseInt(total.value, 10);
+      lista.insertAdjacentHTML('beforeend', plantilla.innerHTML.replaceAll('__prefix__', n));
+      total.value = n + 1;
+    });
+
+    lista.addEventListener('click', function (e) {
+      const boton = e.target.closest('.salida-quitar');
+      if (boton) boton.closest('.salida-fila').remove();
+    });
+  })();
+</script>

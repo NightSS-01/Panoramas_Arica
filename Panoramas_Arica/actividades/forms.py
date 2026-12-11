@@ -6,14 +6,6 @@ from .models import Actividad, Disponibilidad
 
 
 class ActividadForm(forms.ModelForm):
-    fecha = forms.DateField(
-        required=False,
-        widget=forms.DateInput(attrs={'type': 'date'}, format='%Y-%m-%d'),
-    )
-    cupos = forms.IntegerField(
-        required=False, min_value=0,
-        widget=forms.NumberInput(attrs={'placeholder': 'Ej. 12', 'min': 0}),
-    )
 
     class Meta:
         model = Actividad
@@ -37,48 +29,18 @@ class ActividadForm(forms.ModelForm):
         self.fields['imagen'].widget.attrs.update(
             {'hidden': True, 'accept': 'image/jpeg,image/png'}
         )
-
-        # Al editar: precargar fecha y cupos de la primera disponibilidad
-        self._fecha_original = None
-        if self.instance.pk:
-            disponibilidad = self.instance.primera_disponibilidad
-            if disponibilidad:
-                self._fecha_original = disponibilidad.fecha
-                self.initial['fecha'] = disponibilidad.fecha
-                self.initial['cupos'] = disponibilidad.cupos
-
-    def clean_fecha(self):
-        fecha = self.cleaned_data.get('fecha')
-        if fecha and fecha < timezone.localdate() and fecha != self._fecha_original:
-            raise forms.ValidationError('La fecha no puede ser anterior a hoy.')
-        return fecha
-
     def clean_imagen(self):
         imagen = self.cleaned_data.get('imagen')
         if imagen and imagen.size > 2 * 1024 * 1024:
             raise forms.ValidationError('La imagen no puede pesar más de 2 MB.')
         return imagen
-
-    def clean(self):
-        datos = super().clean()
-        modalidad = datos.get('modalidad')
-        fecha = datos.get('fecha')
-        cupos = datos.get('cupos')
-
-        if modalidad and modalidad != Actividad.Modalidad.DIFUSION:
-            if not fecha:
-                self.add_error('fecha', 'Indica la fecha de la actividad.')
-            if not cupos:
-                self.add_error('cupos', 'Indica al menos 1 cupo.')
-        elif cupos and not fecha:
-            self.add_error('fecha', 'Indica la fecha para los cupos que ingresaste.')
-        return datos
-
+    
     @transaction.atomic
     def guardar(self, proveedor):
         actividad = super().save(commit=False)
         actividad.proveedor = proveedor
         actividad.save()
+        return actividad
 
         fecha = self.cleaned_data.get('fecha')
         cupos = self.cleaned_data.get('cupos') or 0
@@ -94,3 +56,80 @@ class ActividadForm(forms.ModelForm):
         elif existente:
             existente.delete()
         return actividad
+
+class DisponibilidadForm(forms.ModelForm):
+    class Meta:
+        model = Disponibilidad
+        fields = ['fecha', 'hora', 'cupos_totales']
+        widgets = {
+            'fecha': forms.DateInput(attrs={'type': 'date'}, format='%Y-%m-%d'),
+            'hora': forms.TimeInput(attrs={'type': 'time'}, format='%H:%M'),
+            'cupos_totales': forms.NumberInput(attrs={'min': 1}),
+        }
+    def __init__(self, *args, **kwargs):
+        super().__init__(*args, **kwargs)
+        self.fields['hora'].required = True
+        for campo in self.fields.values():
+            campo.widget.attrs['class'] = 'campo__control'
+        if not self.instance.pk:
+            self.initial['cupos_totales'] = None
+
+    def clean_fecha(self):
+        fecha = self.cleaned_data.get('fecha')
+        es_la_misma = self.instance.pk and fecha == self.instance.fecha
+        if fecha and fecha < timezone.localdate() and not es_la_misma:
+            raise forms.ValidationError('La fecha no puede ser anterior a hoy.')
+        return fecha
+
+    def clean(self):
+        datos = super().clean()
+        if self.instance.pk and self.instance.cupos_reservados > 0:
+            if {'fecha', 'hora'} & set(self.changed_data):
+                raise forms.ValidationError(
+                    'Esta salida ya tiene reservas: no se puede cambiar su fecha ni su hora.'
+                )
+        return datos
+    def clean_cupos_totales(self):
+        total = self.cleaned_data['cupos_totales']
+        reservados = self.instance.cupos_reservados if self.instance.pk else 0
+        if total < max(reservados, 1):
+            raise forms.ValidationError(
+                f'Ya hay {reservados} cupos reservados; el total no puede ser menor.'
+            )
+        return total
+
+    def save(self, commit=True):
+        d = super().save(commit=False)
+        d.cupos = d.cupos_disponibles  # mantiene sincronizado el campo antiguo
+        if commit:
+            d.save()
+        return d
+
+class BaseDisponibilidadFormSet(forms.BaseInlineFormSet):
+    def clean(self):
+        super().clean()
+        vistas = set()
+        for form in self.forms:
+            if not hasattr(form, 'cleaned_data'):
+                continue
+            if form.cleaned_data.get('DELETE'):
+                if form.instance.pk and form.instance.cupos_reservados > 0:
+                    raise forms.ValidationError(
+                        'No puedes eliminar una salida que ya tiene reservas.'
+                    )
+                continue
+            clave = (form.cleaned_data.get('fecha'), form.cleaned_data.get('hora'))
+            if None in clave:
+                continue
+            if clave in vistas:
+                raise forms.ValidationError('Hay dos salidas con la misma fecha y hora.')
+            vistas.add(clave)
+
+
+DisponibilidadFormSet = forms.inlineformset_factory(
+    Actividad, Disponibilidad,
+    form=DisponibilidadForm,
+    formset=BaseDisponibilidadFormSet,
+    extra=1,
+    can_delete=True,
+)
