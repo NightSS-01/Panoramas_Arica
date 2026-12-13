@@ -1,10 +1,11 @@
 from django.db.models import Q
 from django.shortcuts import get_object_or_404, render
-
+from reservas.views import liberar_vencidas
 from actividades.models import Actividad
 
 
 def inicio(request):
+    liberar_vencidas()
     q = request.GET.get("q", "").strip()
     modalidad = request.GET.get("modalidad", "")
     participantes = request.GET.get("participantes", "")
@@ -30,5 +31,6 @@ def inicio(request):
 
 
 def detalle(request, id):
+    liberar_vencidas()
     actividad = get_object_or_404(Actividad, pk=id, publicada=True)
     return render(request, "detalle.html", {"actividad": actividad})

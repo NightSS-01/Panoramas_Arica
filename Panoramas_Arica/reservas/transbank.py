@@ -18,3 +18,7 @@ def crear(buy_order, session_id, monto, return_url):
 def confirmar(token):
     """Devuelve un diccionario con el resultado final del pago."""
     return _transaccion().commit(token)
+
+def estado(token):
+    """Consulta el estado de una transacción sin confirmarla."""
+    return _transaccion().status(token)

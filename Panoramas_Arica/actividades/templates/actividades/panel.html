@@ -100,7 +100,7 @@
             <h3 class="fila-actividad__titulo">{{ a.titulo }}</h3>
             <p class="fila-actividad__datos">
               {% with d=a.primera_disponibilidad %}
-                {% if d %}{{ d.fecha|date:"j M Y" }} · {{ d.cupos }} cupos{% else %}Sin fechas{% endif %}
+                {% if d %}{{ d.fecha|date:"j M Y" }} · {{ d.cupos_disponibles }} cupos{% else %}Sin fechas{% endif %}
               {% endwith %}
               · {{ a.precio_texto }}
             </p>

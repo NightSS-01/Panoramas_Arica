@@ -10,6 +10,7 @@ from transbank.error.transbank_error import TransbankError
 
 from django.db.models import Q
 from django.utils import timezone
+from datetime import timedelta
 
 from actividades.models import Actividad, Disponibilidad
 from cuentas.decorador import rol_requerido
@@ -19,6 +20,7 @@ from .forms import ReservaForm
 from .models import Reserva
 
 ERRORES_DE_RED = (TransbankError, requests.RequestException)
+MINUTOS_RETENCION = 10
 
 
 def _motivo_bloqueo(actividad):
@@ -32,25 +34,79 @@ def _motivo_bloqueo(actividad):
 def _nueva_orden():
     return 'PA' + uuid.uuid4().hex[:20]
 
+def _retener_cupos(disponibilidad_id, cantidad):
+    """Suma los cupos a los reservados. Devuelve la salida, o None si ya no alcanzan."""
+    with transaction.atomic():
+        disp = Disponibilidad.objects.select_for_update().get(pk=disponibilidad_id)
+        if disp.cupos_disponibles < cantidad:
+            return None
+        disp.cupos_reservados += cantidad
+        disp.save(update_fields=['cupos_reservados'])
+        return disp
 
-def _crear_reserva(request, actividad, disponibilidad, cantidad, estado):
+
+def _liberar_cupos(reserva):
+    """Devuelve los cupos retenidos por una reserva. Llamar dentro de transaction.atomic."""
+    if not reserva.disponibilidad_id:
+        return
+    disp = Disponibilidad.objects.select_for_update().get(pk=reserva.disponibilidad_id)
+    disp.cupos_reservados = max(disp.cupos_reservados - reserva.cantidad, 0)
+    disp.save(update_fields=['cupos_reservados'])
+
+
+def _cerrar_pendiente(reserva, estado):
+    """Pasa una reserva PENDIENTE a un estado final sin cobro y devuelve sus cupos."""
+    with transaction.atomic():
+        reserva = Reserva.objects.select_for_update().get(pk=reserva.pk)
+        if reserva.estado != Reserva.Estado.PENDIENTE:
+            return reserva
+        _liberar_cupos(reserva)
+        reserva.estado = estado
+        reserva.expira_en = None
+        reserva.save(update_fields=['estado', 'expira_en', 'actualizada_en'])
+    return reserva
+
+def liberar_vencidas():
+    """Cierra las reservas pendientes cuyo plazo de pago se agotó y devuelve sus cupos."""
+    vencidas = Reserva.objects.filter(
+        estado=Reserva.Estado.PENDIENTE, expira_en__lt=timezone.now()
+    )
+    for reserva in vencidas:
+        _cerrar_pendiente(reserva, Reserva.Estado.EXPIRADA)
+
+
+def _consultar_transbank(token):
+    """Confirma el pago; si falla la conexión, consulta su estado. None si no se pudo saber."""
+    try:
+        return transbank.confirmar(token)
+    except ERRORES_DE_RED:
+        pass
+    try:
+        return transbank.estado(token)
+    except ERRORES_DE_RED:
+        return None
+
+def _crear_reserva(request, actividad, disponibilidad, cantidad, estado, expira_en=None):
     return Reserva.objects.create(
         usuario=request.user,
         actividad=actividad,
         disponibilidad=disponibilidad,
         actividad_titulo=actividad.titulo,
         fecha=disponibilidad.fecha,
+        hora=disponibilidad.hora,
         cantidad=cantidad,
         monto=actividad.precio * cantidad,
         estado=estado,
+        expira_en=expira_en,
         buy_order=_nueva_orden(),
     )
 
 
 @rol_requerido('usuario')
 def iniciar(request, actividad_id):
+    liberar_vencidas()
     actividad = get_object_or_404(Actividad, pk=actividad_id, publicada=True)
-    form = ReservaForm(request.POST or None, actividad=actividad)
+    form = ReservaForm(request.POST or None, actividad=actividad, usuario=request.user)
 
     motivo = _motivo_bloqueo(actividad)
     if not motivo and not form.fields['disponibilidad'].queryset.exists():
@@ -65,7 +121,10 @@ def iniciar(request, actividad_id):
                 return redirect('reservas:resultado', pk=reserva.pk)
             form.add_error('cantidad', 'Ya no quedan cupos suficientes para esa fecha.')
         else:
-            return _iniciar_pago(request, actividad, disponibilidad, cantidad)
+            respuesta = _iniciar_pago(request, actividad, disponibilidad, cantidad)
+            if respuesta is not None:
+                return respuesta
+            form.add_error('cantidad', 'Ya no quedan cupos suficientes para esa salida.')
 
     return render(request, 'reservas/iniciar.html',
                   {'actividad': actividad, 'form': form, 'motivo': motivo})
@@ -74,24 +133,27 @@ def iniciar(request, actividad_id):
 def _reservar_sin_costo(request, actividad, disponibilidad, cantidad):
     """Reserva directa, sin pasar por Transbank. Devuelve None si ya no hay cupos."""
     with transaction.atomic():
-        disp = Disponibilidad.objects.select_for_update().get(pk=disponibilidad.pk)
-        if disp.cupos < cantidad:
+        disp = _retener_cupos(disponibilidad.pk, cantidad)
+        if disp is None:
             return None
-        disp.cupos -= cantidad
-        disp.save(update_fields=['cupos'])
         return _crear_reserva(request, actividad, disp, cantidad, Reserva.Estado.CONFIRMADA)
 
 
 def _iniciar_pago(request, actividad, disponibilidad, cantidad):
-    reserva = _crear_reserva(request, actividad, disponibilidad, cantidad, Reserva.Estado.PENDIENTE)
+    disp = _retener_cupos(disponibilidad.pk, cantidad)
+    if disp is None:
+        return None
+    vence = timezone.now() + timedelta(minutes=MINUTOS_RETENCION)
+    reserva = _crear_reserva(
+        request, actividad, disp, cantidad, Reserva.Estado.PENDIENTE, expira_en=vence
+    )
     return_url = request.build_absolute_uri(reverse('reservas:retorno'))
     try:
         respuesta = transbank.crear(
             reserva.buy_order, f'usuario-{request.user.pk}', reserva.monto, return_url
         )
     except ERRORES_DE_RED:
-        reserva.estado = Reserva.Estado.RECHAZADA
-        reserva.save(update_fields=['estado', 'actualizada_en'])
+        _cerrar_pendiente(reserva, Reserva.Estado.RECHAZADA)
         return redirect('reservas:resultado', pk=reserva.pk)
 
     reserva.token = respuesta['token']
@@ -120,9 +182,7 @@ def retorno(request):
             reserva = Reserva.objects.filter(buy_order=orden).first()
         if reserva is None:
             raise Http404
-        if reserva.estado == Reserva.Estado.PENDIENTE:
-            reserva.estado = Reserva.Estado.ANULADA
-            reserva.save(update_fields=['estado', 'actualizada_en'])
+        reserva = _cerrar_pendiente(reserva, Reserva.Estado.ANULADA)
     else:
         return redirect('inicio')
 
@@ -130,16 +190,15 @@ def retorno(request):
 
 
 def _confirmar_pago(reserva):
-    if reserva.estado != Reserva.Estado.PENDIENTE:
+    if reserva.estado not in (Reserva.Estado.PENDIENTE, Reserva.Estado.EXPIRADA):
         return  # ya se procesó (por ejemplo, el cliente recargó la página)
 
-    try:
-        respuesta = transbank.confirmar(reserva.token)
-    except ERRORES_DE_RED:
-        reserva.refresh_from_db()
-        if reserva.estado == Reserva.Estado.PENDIENTE:
-            reserva.estado = Reserva.Estado.RECHAZADA
-            reserva.save(update_fields=['estado', 'actualizada_en'])
+    respuesta = _consultar_transbank(reserva.token)
+    if respuesta is None:
+        # No sabemos si se cobró: no la rechazamos y mantenemos los cupos 30 minutos más
+        Reserva.objects.filter(pk=reserva.pk, estado=Reserva.Estado.PENDIENTE).update(
+            expira_en=timezone.now() + timedelta(minutes=30)
+        )
         return
 
     aprobado = (
@@ -150,35 +209,41 @@ def _confirmar_pago(reserva):
 
     with transaction.atomic():
         reserva = Reserva.objects.select_for_update().get(pk=reserva.pk)
-        if reserva.estado != Reserva.Estado.PENDIENTE:
+        if reserva.estado not in (Reserva.Estado.PENDIENTE, Reserva.Estado.EXPIRADA):
             return
+        venia_vencida = reserva.estado == Reserva.Estado.EXPIRADA
         reserva.codigo_autorizacion = respuesta.get('authorization_code') or ''
+        reserva.expira_en = None
         if not aprobado:
+            if not venia_vencida:
+                _liberar_cupos(reserva)  # si ya estaba vencida, sus cupos ya se devolvieron
             reserva.estado = Reserva.Estado.RECHAZADA
+        elif not venia_vencida:
+            reserva.estado = Reserva.Estado.CONFIRMADA
         else:
-            disp = None
-            if reserva.disponibilidad_id:
-                disp = Disponibilidad.objects.select_for_update().get(pk=reserva.disponibilidad_id)
-            if disp and disp.cupos >= reserva.cantidad:
-                disp.cupos -= reserva.cantidad
-                disp.save(update_fields=['cupos'])
-                reserva.estado = Reserva.Estado.PAGADA
-            else:
-                reserva.estado = Reserva.Estado.SIN_CUPOS
+            # Pagó cuando el plazo ya había vencido: intentamos retener los cupos otra vez
+            hay = reserva.disponibilidad_id and _retener_cupos(
+                reserva.disponibilidad_id, reserva.cantidad
+            )
+            reserva.estado = Reserva.Estado.CONFIRMADA if hay else Reserva.Estado.SIN_CUPOS
         reserva.save()
 
 
 @rol_requerido('usuario')
 def resultado(request, pk):
     reserva = get_object_or_404(Reserva, pk=pk, usuario=request.user)
+    if reserva.estado == Reserva.Estado.PENDIENTE and reserva.token:
+        _confirmar_pago(reserva)
+        reserva.refresh_from_db()
     return render(request, 'reservas/resultado.html', {'reserva': reserva})
 
 @rol_requerido('usuario')
 def mis_reservas(request):
+    liberar_vencidas()
     pestana = 'historial' if request.GET.get('pestana') == 'historial' else 'proximas'
     hoy = timezone.localdate()
     vigentes = Q(
-        estado__in=[Reserva.Estado.PENDIENTE, Reserva.Estado.PAGADA,
+        estado__in=[Reserva.Estado.PENDIENTE,
                     Reserva.Estado.CONFIRMADA, Reserva.Estado.SIN_CUPOS],
         fecha__gte=hoy,
     )

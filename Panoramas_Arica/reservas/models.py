@@ -5,11 +5,11 @@ from django.db import models
 class Reserva(models.Model):
     class Estado(models.TextChoices):
         PENDIENTE = 'pendiente', 'Pendiente de pago'
-        PAGADA = 'pagada', 'Pagada'
         CONFIRMADA = 'confirmada', 'Confirmada'
         RECHAZADA = 'rechazada', 'Pago rechazado'
         ANULADA = 'anulada', 'Pago anulado'
         SIN_CUPOS = 'sin_cupos', 'Pagada sin cupos'
+        EXPIRADA = 'expirada', 'Tiempo de pago agotado'
 
     usuario = models.ForeignKey(
         settings.AUTH_USER_MODEL, on_delete=models.PROTECT, related_name='reservas'
@@ -23,9 +23,11 @@ class Reserva(models.Model):
     # Copias para que la reserva siga siendo legible si el proveedor borra la actividad
     actividad_titulo = models.CharField(max_length=120)
     fecha = models.DateField()
+    hora = models.TimeField(null=True, blank=True)
     cantidad = models.PositiveSmallIntegerField()
     monto = models.PositiveIntegerField(default=0)
     estado = models.CharField(max_length=20, choices=Estado.choices, default=Estado.PENDIENTE)
+    expira_en = models.DateTimeField(null=True, blank=True)
     buy_order = models.CharField(max_length=26, unique=True)
     token = models.CharField(max_length=64, blank=True)
     codigo_autorizacion = models.CharField(max_length=20, blank=True)
@@ -40,7 +42,7 @@ class Reserva(models.Model):
 
     @property
     def exitosa(self):
-        return self.estado in (self.Estado.PAGADA, self.Estado.CONFIRMADA)
+        return self.estado == self.Estado.CONFIRMADA
 
     @property
     def monto_texto(self):

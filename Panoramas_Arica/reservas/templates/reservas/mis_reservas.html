@@ -46,7 +46,7 @@
     <div class="mr-datos">
       <div class="mr-dato">
         <i class="bi bi-calendar3"></i>
-        <div><small>Fecha</small><strong>{{ r.fecha|date:"d M Y" }}</strong></div>
+        <div><small>Fecha</small><strong>{{ r.fecha|date:"d M Y" }}{% if r.hora %} · {{ r.hora|time:"H:i" }}{% endif %}</strong></div>
       </div>
       <div class="mr-dato">
         <i class="bi bi-geo-alt"></i>
@@ -60,7 +60,7 @@
 
     {% if r.estado == 'sin_cupos' %}
       <p class="mr-nota">Tu pago se recibió, pero ya no quedaban cupos al confirmarlo. Escríbenos desde Soporte.</p>
-    {% elif r.estado == 'pendiente' or r.estado == 'rechazada' or r.estado == 'anulada' %}
+    {% elif r.estado == 'pendiente' or r.estado == 'rechazada' or r.estado == 'anulada' or r.estado == 'expirada' %}
       {% if r.actividad_id %}
         <a href="{% url 'reservas:iniciar' r.actividad_id %}" class="mr-boton">Volver a reservar <i class="bi bi-arrow-right"></i></a>
       {% endif %}

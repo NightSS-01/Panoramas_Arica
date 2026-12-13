@@ -100,8 +100,8 @@ class Disponibilidad(models.Model):
         models.CheckConstraint(
             condition=models.Q(cupos_reservados__lte=models.F('cupos_totales')),
             name='reservados_no_superan_totales',
-        ),
-    ]
+            ),
+        ]
 
     def __str__(self):
         return f'{self.actividad} · {self.fecha} · {self.cupos} cupos'

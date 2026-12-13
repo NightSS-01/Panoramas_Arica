@@ -16,6 +16,12 @@
         {% elif reserva.estado == 'sin_cupos' %}
           <h1 class="h3">Pago recibido, pero ya no quedaban cupos</h1>
           <p class="text-muted">Tu reserva no pudo confirmarse. Conserva el número de orden y contáctanos para gestionar la devolución.</p>
+        {% elif reserva.estado == 'pendiente' %}
+          <h1 class="h3">Estamos verificando tu pago</h1>
+          <p class="text-muted">No pudimos confirmar el pago con Webpay por un problema de conexión. Recarga esta página en unos minutos: si se cobró, tu reserva quedará confirmada.</p>
+        {% elif reserva.estado == 'expirada' %}
+          <h1 class="h3">Se agotó el tiempo de pago</h1>
+          <p class="text-muted">No se realizó ningún cobro y tus cupos fueron liberados. Puedes reservar de nuevo.</p>
         {% else %}
           <h1 class="h3">No pudimos completar el pago</h1>
           <p class="text-muted">No se realizó ningún cobro. Puedes intentarlo nuevamente.</p>
