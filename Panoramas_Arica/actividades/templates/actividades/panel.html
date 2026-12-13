@@ -152,6 +152,7 @@
                 <th>Personas</th>
                 <th>Total</th>
                 <th>Pago</th>
+                <th></th>
               </tr>
             </thead>
             <tbody>
@@ -165,6 +166,19 @@
                 <td class="tabla-reservas__total">{{ r.monto_texto }}</td>
                 <td>
                   <span class="pago {% if r.exitosa %}pago--pagado{% elif r.estado == 'pendiente' %}pago--pendiente{% elif r.estado == 'sin_cupos' %}pago--alerta{% else %}pago--fallido{% endif %}">{{ r.get_estado_display }}</span>
+                </td>
+                <td>
+                  {% if r.estado == 'confirmada' %}
+                    <form method="post" action="{% url 'reservas:cancelar_proveedor' r.pk %}"
+                          onsubmit="return confirm('¿Cancelar esta reserva? El cliente recibirá una devolución total.');">
+                      {% csrf_token %}
+                      <button type="submit" class="btn-panel">Cancelar</button>
+                    </form>
+                  {% elif r.devolucion == 'pendiente' %}
+                    <small>Devolución pendiente</small>
+                  {% elif r.devolucion == 'realizada' %}
+                    <small>Devolución realizada</small>
+                  {% endif %}
                 </td>
               </tr>
               {% endfor %}

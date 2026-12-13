@@ -7,7 +7,9 @@ from django.shortcuts import get_object_or_404, redirect, render
 from django.urls import reverse
 from django.views.decorators.csrf import csrf_exempt
 from transbank.error.transbank_error import TransbankError
+from django.contrib import messages
 
+from django.views.decorators.http import require_POST
 from django.db.models import Q
 from django.utils import timezone
 from datetime import timedelta
@@ -16,12 +18,12 @@ from actividades.models import Actividad, Disponibilidad
 from cuentas.decorador import rol_requerido
 
 from . import transbank
-from .forms import ReservaForm
+from .forms import ReservaForm, MAX_CUPOS_POR_PERSONA
 from .models import Reserva
 
 ERRORES_DE_RED = (TransbankError, requests.RequestException)
 MINUTOS_RETENCION = 10
-
+HORAS_CANCELACION = 48
 
 def _motivo_bloqueo(actividad):
     if actividad.modalidad == Actividad.Modalidad.DIFUSION:
@@ -74,6 +76,20 @@ def liberar_vencidas():
     for reserva in vencidas:
         _cerrar_pendiente(reserva, Reserva.Estado.EXPIRADA)
 
+def cancelar_reserva(reserva, por):
+    """Cancela una reserva confirmada, devuelve sus cupos y anota si corresponde devolución."""
+    with transaction.atomic():
+        reserva = Reserva.objects.select_for_update().get(pk=reserva.pk)
+        if reserva.estado != Reserva.Estado.CONFIRMADA:
+            return None
+        _liberar_cupos(reserva)
+        reserva.estado = Reserva.Estado.CANCELADA
+        reserva.cancelada_por = por
+        reserva.cancelada_en = timezone.now()
+        if reserva.monto > 0:
+            reserva.devolucion = Reserva.Devolucion.PENDIENTE
+        reserva.save()
+    return reserva
 
 def _consultar_transbank(token):
     """Confirma el pago; si falla la conexión, consulta su estado. None si no se pudo saber."""
@@ -225,7 +241,11 @@ def _confirmar_pago(reserva):
             hay = reserva.disponibilidad_id and _retener_cupos(
                 reserva.disponibilidad_id, reserva.cantidad
             )
-            reserva.estado = Reserva.Estado.CONFIRMADA if hay else Reserva.Estado.SIN_CUPOS
+            if hay:
+                reserva.estado = Reserva.Estado.CONFIRMADA
+            else:
+                reserva.estado = Reserva.Estado.SIN_CUPOS
+                reserva.devolucion = Reserva.Devolucion.PENDIENTE
         reserva.save()
 
 
@@ -236,6 +256,38 @@ def resultado(request, pk):
         _confirmar_pago(reserva)
         reserva.refresh_from_db()
     return render(request, 'reservas/resultado.html', {'reserva': reserva})
+
+
+@rol_requerido('usuario')
+@require_POST
+def cancelar(request, pk):
+    reserva = get_object_or_404(Reserva, pk=pk, usuario=request.user)
+    limite = reserva.inicio_salida - timedelta(hours=HORAS_CANCELACION)
+    if reserva.estado != Reserva.Estado.CONFIRMADA:
+        messages.error(request, 'Esta reserva no se puede cancelar.')
+    elif timezone.now() > limite:
+        messages.error(
+            request,
+            f'Ya no puedes cancelar: el plazo es hasta {HORAS_CANCELACION} horas antes de la actividad.',
+        )
+    elif cancelar_reserva(reserva, Reserva.CanceladaPor.USUARIO):
+        if reserva.monto > 0:
+            messages.success(request, 'Reserva cancelada. Registramos tu devolución y te contactaremos para realizarla.')
+        else:
+            messages.success(request, 'Reserva cancelada.')
+    return redirect('reservas:mis_reservas')
+
+@rol_requerido('proveedor', login='cuentas:login_proveedores')
+@require_POST
+def cancelar_proveedor(request, pk):
+    reserva = get_object_or_404(Reserva, pk=pk, actividad__proveedor=request.user)
+    if reserva.estado != Reserva.Estado.CONFIRMADA:
+        messages.error(request, 'Esta reserva no se puede cancelar.')
+    elif reserva.inicio_salida <= timezone.now():
+        messages.error(request, 'La actividad ya comenzó o terminó; no se puede cancelar.')
+    elif cancelar_reserva(reserva, Reserva.CanceladaPor.PROVEEDOR):
+        messages.success(request, 'Reserva cancelada. El cliente tiene devolución total pendiente.')
+    return redirect('actividades:panel')
 
 @rol_requerido('usuario')
 def mis_reservas(request):
@@ -257,4 +309,11 @@ def mis_reservas(request):
         'reservas': proximas if pestana == 'proximas' else historial,
         'total_proximas': proximas.count(),
         'total_historial': historial.count(),
+    })
+
+def politicas(request):
+    return render(request, 'reservas/politicas.html', {
+        'horas_cancelacion': HORAS_CANCELACION,
+        'minutos_retencion': MINUTOS_RETENCION,
+        'max_cupos': MAX_CUPOS_POR_PERSONA,
     })

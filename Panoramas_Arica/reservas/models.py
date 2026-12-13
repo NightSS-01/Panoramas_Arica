@@ -1,6 +1,7 @@
 from django.conf import settings
 from django.db import models
-
+from datetime import datetime, time
+from django.utils import timezone
 
 class Reserva(models.Model):
     class Estado(models.TextChoices):
@@ -10,6 +11,15 @@ class Reserva(models.Model):
         ANULADA = 'anulada', 'Pago anulado'
         SIN_CUPOS = 'sin_cupos', 'Pagada sin cupos'
         EXPIRADA = 'expirada', 'Tiempo de pago agotado'
+        CANCELADA = 'cancelada', 'Cancelada'
+
+    class Devolucion(models.TextChoices):
+        PENDIENTE = 'pendiente', 'Devolución pendiente'
+        REALIZADA = 'realizada', 'Devolución realizada'
+
+    class CanceladaPor(models.TextChoices):
+        USUARIO = 'usuario', 'El usuario'
+        PROVEEDOR = 'proveedor', 'El proveedor'
 
     usuario = models.ForeignKey(
         settings.AUTH_USER_MODEL, on_delete=models.PROTECT, related_name='reservas'
@@ -33,6 +43,11 @@ class Reserva(models.Model):
     codigo_autorizacion = models.CharField(max_length=20, blank=True)
     creada_en = models.DateTimeField(auto_now_add=True)
     actualizada_en = models.DateTimeField(auto_now=True)
+    cancelada_por = models.CharField(max_length=10, choices=CanceladaPor.choices, blank=True)
+    cancelada_en = models.DateTimeField(null=True, blank=True)
+    devolucion = models.CharField(max_length=10, choices=Devolucion.choices, blank=True)
+    devolucion_nota = models.CharField(max_length=200, blank=True)
+    devolucion_en = models.DateTimeField(null=True, blank=True)
 
     class Meta:
         ordering = ['-creada_en']
@@ -49,3 +64,7 @@ class Reserva(models.Model):
         if self.monto == 0:
             return 'Sin costo'
         return '$' + f'{self.monto:,}'.replace(',', '.')
+    
+    @property
+    def inicio_salida(self):
+        return timezone.make_aware(datetime.combine(self.fecha, self.hora or time(0, 0)))

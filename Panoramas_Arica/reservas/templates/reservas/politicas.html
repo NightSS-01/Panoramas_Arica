@@ -1,0 +1,43 @@
+{% extends 'base.html' %}
+
+{% block titulo %}Políticas de reserva y cancelación | Panoramas Arica{% endblock %}
+
+{% block contenido %}
+<div class="row justify-content-center mt-3">
+  <div class="col-lg-8">
+    <div class="card shadow-sm border-0 rounded-4">
+      <div class="card-body p-4">
+        <h1 class="h3 mb-4">Políticas de reserva y cancelación</h1>
+
+        <h2 class="h5">Reservar</h2>
+        <ul>
+          <li>Al iniciar el pago retenemos tus cupos durante <strong>{{ minutos_retencion }} minutos</strong>. Si no completas el pago en ese plazo, la reserva se cierra y los cupos se liberan.</li>
+          <li>Puedes reservar hasta <strong>{{ max_cupos }} cupos por persona</strong> en cada salida, sumando todas tus reservas vigentes.</li>
+          <li>Tu reserva queda confirmada solo cuando el pago es aprobado por Webpay.</li>
+        </ul>
+
+        <h2 class="h5">Cancelar tú la reserva</h2>
+        <ul>
+          <li>Puedes cancelar una reserva confirmada desde <em>Mis reservas</em> hasta <strong>{{ horas_cancelacion }} horas antes</strong> del inicio de la actividad, con devolución total del monto pagado.</li>
+          <li>Pasado ese plazo ya no es posible cancelar desde el sitio.</li>
+          <li>Al cancelar, tus cupos se liberan para otras personas.</li>
+        </ul>
+
+        <h2 class="h5">Si el proveedor cancela</h2>
+        <ul>
+          <li>Si el proveedor cancela la actividad, recibes la devolución total del monto pagado.</li>
+        </ul>
+
+        <h2 class="h5">Devoluciones</h2>
+        <ul>
+          <li>Al cancelar, registramos tu devolución y la administración la realiza al mismo medio de pago que usaste. Puedes ver su estado en <em>Mis reservas</em>.</li>
+          <li>Si pagaste y la reserva no pudo confirmarse porque ya no quedaban cupos, también recibes la devolución total.</li>
+          <li>Si tu pago fue rechazado o anulado, no se realiza ningún cobro.</li>
+        </ul>
+
+        <a href="{% url 'inicio' %}" class="btn btn-pill btn-accent mt-3">Volver al inicio</a>
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}

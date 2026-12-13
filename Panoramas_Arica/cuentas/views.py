@@ -165,7 +165,20 @@ def panel_reservas(request):
     reservas = Reserva.objects.select_related(
         'usuario', 'actividad__proveedor__perfil_proveedor'
     )
-    return render(request, 'panel_administrador/reservas.html', {'reservas': reservas})
+    pendientes = reservas.filter(devolucion=Reserva.Devolucion.PENDIENTE).count()
+    return render(request, 'panel_administrador/reservas.html',
+                  {'reservas': reservas, 'pendientes': pendientes})
+
+@rol_requerido('administrador', login='cuentas:login_administradores')
+@require_POST
+def panel_devolucion_realizada(request, pk):
+    reserva = get_object_or_404(Reserva, pk=pk, devolucion=Reserva.Devolucion.PENDIENTE)
+    reserva.devolucion = Reserva.Devolucion.REALIZADA
+    reserva.devolucion_nota = request.POST.get('nota', '').strip()[:200]
+    reserva.devolucion_en = timezone.now()
+    reserva.save()
+    messages.success(request, f'Devolución de PA-{reserva.pk:04d} marcada como realizada.')
+    return redirect('cuentas:panel_reservas')
 
 @require_POST
 def google_login(request):

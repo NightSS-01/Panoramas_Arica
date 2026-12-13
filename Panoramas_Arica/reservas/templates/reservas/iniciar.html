@@ -36,6 +36,9 @@
             <button type="submit" class="btn btn-pill btn-accent w-100 mt-2">
               {% if actividad.precio %}Continuar al pago{% else %}Confirmar reserva{% endif %}
             </button>
+            <p class="small text-muted mt-2">
+              Al reservar aceptas las <a href="{% url 'reservas:politicas' %}" target="_blank">políticas de reserva y cancelación</a>.
+            </p>
             {% if actividad.precio %}
               <p class="text-muted small text-center mt-3 mb-0">Serás redirigido a Webpay para completar el pago.</p>
             {% endif %}
