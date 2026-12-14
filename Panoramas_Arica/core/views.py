@@ -2,6 +2,7 @@ from django.db.models import Q
 from django.shortcuts import get_object_or_404, render
 from reservas.views import liberar_vencidas
 from actividades.models import Actividad
+from django.utils import timezone
 
 
 def inicio(request):
@@ -10,7 +11,12 @@ def inicio(request):
     modalidad = request.GET.get("modalidad", "")
     participantes = request.GET.get("participantes", "")
 
-    actividades = Actividad.objects.filter(publicada=True).prefetch_related("disponibilidades")
+    actividades = Actividad.objects.filter(publicada=True, proveedor__is_active=True).prefetch_related("disponibilidades")
+    hoy = timezone.localdate()
+    actividades = actividades.filter(
+        Q(modalidad=Actividad.Modalidad.DIFUSION)
+        | Q(disponibilidades__fecha__gte=hoy)
+    ).distinct()
 
     if q:
         actividades = actividades.filter(
@@ -32,5 +38,5 @@ def inicio(request):
 
 def detalle(request, id):
     liberar_vencidas()
-    actividad = get_object_or_404(Actividad, pk=id, publicada=True)
+    actividad = get_object_or_404(Actividad, pk=id, publicada=True, proveedor__is_active=True)
     return render(request, "detalle.html", {"actividad": actividad})

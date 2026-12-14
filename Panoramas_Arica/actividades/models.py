@@ -1,6 +1,7 @@
 from django.conf import settings
 from django.db import models
 from django.templatetags.static import static
+from django.utils import timezone
 
 
 class Categoria(models.Model):
@@ -61,17 +62,28 @@ class Actividad(models.Model):
         if self.precio == 0:
             return 'Sin costo'
         return '$' + f'{self.precio:,}'.replace(',', '.')
-
+    
     @property
-    def primera_disponibilidad(self):
-        disponibles = list(self.disponibilidades.all())
-        return disponibles[0] if disponibles else None
+    def disponibilidades_futuras(self):
+        ahora = timezone.localtime()
+        hoy = ahora.date()
+        return [
+            d for d in self.disponibilidades.all()
+            if d.fecha > hoy or (d.fecha == hoy and (d.hora is None or d.hora >= ahora.time()))
+        ]
+    @property
+    def proxima_disponibilidad(self):
+        futuras = self.disponibilidades_futuras
+        con_cupos = [d for d in futuras if d.cupos_disponibles > 0]
+        if con_cupos:
+            return con_cupos[0]
+        return futuras[0] if futuras else None
 
     @property
     def es_reservable(self):
         if self.modalidad == self.Modalidad.DIFUSION:
             return False
-        return any(d.cupos > 0 for d in self.disponibilidades.all())
+        return any(d.cupos_disponibles > 0 for d in self.disponibilidades_futuras)
 
     @property
     def imagen_url(self):
@@ -104,4 +116,4 @@ class Disponibilidad(models.Model):
         ]
 
     def __str__(self):
-        return f'{self.actividad} · {self.fecha} · {self.cupos} cupos'
+        return f'{self.actividad} · {self.fecha} {self.hora or ""} · {self.cupos_disponibles} cupos'

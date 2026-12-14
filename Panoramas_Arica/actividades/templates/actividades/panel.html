@@ -99,7 +99,7 @@
             </div>
             <h3 class="fila-actividad__titulo">{{ a.titulo }}</h3>
             <p class="fila-actividad__datos">
-              {% with d=a.primera_disponibilidad %}
+              {% with d=a.proxima_disponibilidad %}
                 {% if d %}{{ d.fecha|date:"j M Y" }} · {{ d.cupos_disponibles }} cupos{% else %}Sin fechas{% endif %}
               {% endwith %}
               · {{ a.precio_texto }}
@@ -238,7 +238,7 @@
               <div class="campo">
                 <label for="{{ form.precio.id_for_label }}">Precio por persona</label>
                 {{ form.precio }}
-                <small class="campo__ayuda">Déjalo vacío si el precio se confirma después.</small>
+                <small class="campo__ayuda">Obligatorio en actividades reservables (usa 0 si es gratuita). En las sin fines de lucro no puede tener precio.</small>
                 {% for e in form.precio.errors %}<div class="campo__error">{{ e }}</div>{% endfor %}
               </div>
             </div>

@@ -59,7 +59,7 @@
           <td>{{ a.get_modalidad_display }}</td>
           <td>{{ a.precio_texto }}</td>
           <td>
-            {% with d=a.primera_disponibilidad %}
+            {% with d=a.proxima_disponibilidad %}
               {% if d %}{{ d.fecha|date:"d/m/Y" }} · {{ d.cupos_disponibles }} cupos{% else %}Sin fechas{% endif %}
             {% endwith %}
           </td>

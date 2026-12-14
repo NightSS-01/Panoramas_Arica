@@ -4,7 +4,7 @@
 {% block titulo %}{{ actividad.titulo }} | Panoramas Arica{% endblock %}
 
 {% block contenido %}
-{% with d=actividad.primera_disponibilidad %}
+{% with d=actividad.proxima_disponibilidad %}
 <a href="{% url 'inicio' %}" class="detalle__volver">← Volver a los panoramas</a>
 
 <header class="detalle__cabecera">
@@ -65,7 +65,11 @@
         <a href="{% url 'reservas:iniciar' actividad.pk %}" class="panel__boton">Reservar ahora →</a>
         <p class="panel__nota">Completa los datos de los asistentes para continuar.</p>
       {% else %}
-        <p class="panel__nota">Esta actividad no está disponible para reservar.</p>
+        <p class="panel__nota">
+        {% if actividad.modalidad == 'difusion' %}Esta actividad es solo de difusión y no se reserva en el sitio.
+        {% elif actividad.disponibilidades_futuras %}Se agotaron los cupos de todas las fechas.
+        {% else %}Esta actividad ya no tiene fechas disponibles.{% endif %}
+        </p>
       {% endif %}
     </div>
   </aside>

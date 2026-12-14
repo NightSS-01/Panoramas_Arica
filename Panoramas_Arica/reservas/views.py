@@ -121,7 +121,7 @@ def _crear_reserva(request, actividad, disponibilidad, cantidad, estado, expira_
 @rol_requerido('usuario')
 def iniciar(request, actividad_id):
     liberar_vencidas()
-    actividad = get_object_or_404(Actividad, pk=actividad_id, publicada=True)
+    actividad = get_object_or_404(Actividad, pk=actividad_id, publicada=True, proveedor__is_active=True)
     form = ReservaForm(request.POST or None, actividad=actividad, usuario=request.user)
 
     motivo = _motivo_bloqueo(actividad)

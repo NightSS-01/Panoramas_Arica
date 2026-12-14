@@ -6,7 +6,7 @@
     {% endif %}
   </div>
 
-  {% with d=a.primera_disponibilidad %}
+  {% with d=a.proxima_disponibilidad %}
   <div class="tarjeta__cuerpo">
     <div class="tarjeta__meta">
       {% if d %}
@@ -28,8 +28,10 @@
     <div class="tarjeta__cupos">
       {% if a.modalidad == 'difusion' %}
         <span><i class="bi bi-megaphone"></i> Actividad de difusión</span>
-      {% elif d %}
+      {% elif d and d.cupos_disponibles > 0 %}
         <span><i class="bi bi-people"></i> {{ d.cupos_disponibles }} cupos disponibles</span>
+      {% elif d %}
+        <span><i class="bi bi-people"></i> Agotado</span>
       {% endif %}
       <span class="tarjeta__punto"></span>
     </div>

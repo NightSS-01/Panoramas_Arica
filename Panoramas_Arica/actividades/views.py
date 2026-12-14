@@ -7,6 +7,7 @@ from .forms import ActividadForm, DisponibilidadFormSet
 from django.utils import timezone
 from django.db import transaction
 from .models import Actividad
+from reservas.models import Reserva
 
 proveedor_requerido = rol_requerido('proveedor', login='cuentas:login_proveedores')
 def _clp(monto):
@@ -90,11 +91,27 @@ def editar_actividad(request, pk):
         'form': form, 'formset': formset, 'actividad': actividad,
     })
 
-
 @proveedor_requerido
 @require_POST
 def alternar_publicacion(request, pk):
     actividad = get_object_or_404(request.user.actividades, pk=pk)
+
+    if actividad.publicada:  # solo al ocultar se revisa; publicar siempre se permite
+        ahora = timezone.now()
+        futuras = [
+            r for r in actividad.reservas.filter(estado=Reserva.Estado.CONFIRMADA)
+            if r.inicio_salida > ahora
+        ]
+        if futuras:
+            personas = sum(r.cantidad for r in futuras)
+            messages.error(
+                request,
+                f'No puedes ocultar «{actividad.titulo}»: tiene reservas confirmadas en fechas '
+                f'futuras ({len(futuras)} reservas, {personas} personas). '
+                'Cancélalas desde la tabla de reservas o espera a que pasen las fechas.',
+            )
+            return redirect('actividades:panel')
+
     actividad.publicada = not actividad.publicada
     actividad.save(update_fields=['publicada'])
     estado = 'publicada' if actividad.publicada else 'oculta'

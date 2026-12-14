@@ -34,6 +34,24 @@ class ActividadForm(forms.ModelForm):
         if imagen and imagen.size > 2 * 1024 * 1024:
             raise forms.ValidationError('La imagen no puede pesar más de 2 MB.')
         return imagen
+
+    def clean(self):
+        datos = super().clean()
+        modalidad = datos.get('modalidad')
+        precio = datos.get('precio')
+
+        if modalidad == Actividad.Modalidad.SIN_FINES_DE_LUCRO:
+            if precio:
+                self.add_error(
+                    'precio',
+                    'Una actividad sin fines de lucro no puede tener precio. Déjalo vacío o en 0.',
+                )
+            else:
+                datos['precio'] = 0  # sin costo: se reserva directo, sin pasar por Webpay
+        elif modalidad == Actividad.Modalidad.RESERVABLE:
+            if precio is None:
+                self.add_error('precio', 'Indica el precio por persona (usa 0 si es gratuita).')
+        return datos
     
     @transaction.atomic
     def guardar(self, proveedor):
