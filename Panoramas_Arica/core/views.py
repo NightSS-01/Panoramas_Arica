@@ -1,4 +1,4 @@
-from django.db.models import Q
+from django.db.models import Q,F
 from django.shortcuts import get_object_or_404, render
 from reservas.views import liberar_vencidas
 from actividades.models import Actividad
@@ -30,7 +30,8 @@ def inicio(request):
 
     if participantes.isdigit():
         actividades = actividades.filter(
-            disponibilidades__cupos__gte=int(participantes)
+            disponibilidades__fecha__gte=timezone.localdate(),
+            disponibilidades__cupos_totales__gte=F('disponibilidades__cupos_reservados') + int(participantes),
         ).distinct()
 
     return render(request, "inicio.html", {"actividades": actividades})

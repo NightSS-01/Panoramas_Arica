@@ -34,6 +34,7 @@ class ActividadForm(forms.ModelForm):
         self.fields['imagen'].widget.attrs.update(
             {'hidden': True, 'accept': 'image/jpeg,image/png'}
         )
+
     def clean_imagen(self):
         imagen = self.cleaned_data.get('imagen')
         # Solo se revisa si se subió un archivo nuevo (al editar sin cambiar, llega la imagen guardada)
@@ -43,6 +44,7 @@ class ActividadForm(forms.ModelForm):
             if imagen.image.format not in ('JPEG', 'PNG'):
                 raise forms.ValidationError('Solo se aceptan imágenes JPG o PNG.')
         return imagen
+    
     def clean_titulo(self):
         titulo = self.cleaned_data['titulo']
         if len(titulo) < LARGO_MIN_TITULO:
@@ -106,22 +108,7 @@ class ActividadForm(forms.ModelForm):
         actividad.proveedor = proveedor
         actividad.save()
         return actividad
-
-        fecha = self.cleaned_data.get('fecha')
-        cupos = self.cleaned_data.get('cupos') or 0
-        existente = actividad.disponibilidades.first()
-
-        if fecha:
-            if existente:
-                existente.fecha = fecha
-                existente.cupos = cupos
-                existente.save()
-            else:
-                Disponibilidad.objects.create(actividad=actividad, fecha=fecha, cupos=cupos)
-        elif existente:
-            existente.delete()
-        return actividad
-
+    
 class DisponibilidadForm(forms.ModelForm):
     class Meta:
         model = Disponibilidad
@@ -131,6 +118,7 @@ class DisponibilidadForm(forms.ModelForm):
             'hora': forms.TimeInput(attrs={'type': 'time'}, format='%H:%M'),
             'cupos_totales': forms.NumberInput(attrs={'min': 1, 'max': MAX_CUPOS_POR_SALIDA}),
         }
+
     def __init__(self, *args, **kwargs):
         super().__init__(*args, **kwargs)
         self.fields['hora'].required = True
@@ -154,6 +142,7 @@ class DisponibilidadForm(forms.ModelForm):
                     'Esta salida ya tiene reservas: no se puede cambiar su fecha ni su hora.'
                 )
         return datos
+    
     def clean_cupos_totales(self):
         total = self.cleaned_data['cupos_totales']
         reservados = self.instance.cupos_reservados if self.instance.pk else 0
@@ -163,13 +152,7 @@ class DisponibilidadForm(forms.ModelForm):
             )
         return total
 
-    def save(self, commit=True):
-        d = super().save(commit=False)
-        d.cupos = d.cupos_disponibles  # mantiene sincronizado el campo antiguo
-        if commit:
-            d.save()
-        return d
-
+    
 class BaseDisponibilidadFormSet(forms.BaseInlineFormSet):
     def clean(self):
         super().clean()

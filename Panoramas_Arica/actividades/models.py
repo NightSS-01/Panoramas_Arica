@@ -97,7 +97,6 @@ class Disponibilidad(models.Model):
         Actividad, on_delete=models.CASCADE, related_name='disponibilidades'
     )
     fecha = models.DateField()
-    cupos = models.PositiveIntegerField()
     hora = models.TimeField(null=True, blank=True)
     cupos_totales = models.PositiveIntegerField(default=0)
     cupos_reservados = models.PositiveIntegerField(default=0)
@@ -108,6 +107,7 @@ class Disponibilidad(models.Model):
 
     class Meta:
         ordering = ['fecha', 'hora']
+        verbose_name_plural = 'disponibilidades'
         constraints = [
         models.CheckConstraint(
             condition=models.Q(cupos_reservados__lte=models.F('cupos_totales')),
