@@ -38,7 +38,12 @@
         {{ form.categoria }}
         {% for e in form.categoria.errors %}<div class="campo__error">{{ e }}</div>{% endfor %}
       </div>
-      
+      <div class="campo">
+        <label for="{{ form.ubicacion.id_for_label }}">Lugar de encuentro</label>
+        {{ form.ubicacion }}
+        <small class="campo__ayuda">Obligatorio en actividades reservables.</small>
+        {% for e in form.ubicacion.errors %}<div class="campo__error">{{ e }}</div>{% endfor %}
+      </div>
       <div class="campo-fila">
       
         <div class="campo">

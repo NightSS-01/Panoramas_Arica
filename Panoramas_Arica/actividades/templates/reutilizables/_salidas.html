@@ -1,4 +1,4 @@
-<div class="campo">
+<div class="campo" id="bloque-salidas">
   <label>Fechas, horas y cupos *</label>
   <small class="campo__ayuda">Obligatorio si la actividad es reservable. Las de difusión pueden no tener fechas.</small>
   {{ formset.management_form }}
@@ -31,5 +31,16 @@
       const boton = e.target.closest('.salida-quitar');
       if (boton) boton.closest('.salida-fila').remove();
     });
+    const modalidad = document.getElementById('id_modalidad');
+    const bloque = document.getElementById('bloque-salidas');
+    function alternarSalidas() {
+      const difusion = modalidad.value === 'difusion';
+      bloque.hidden = difusion;
+      if (difusion) bloque.querySelectorAll('input').forEach(function (i) { i.required = false; });
+    }
+    if (modalidad && bloque) {
+      modalidad.addEventListener('change', alternarSalidas);
+      alternarSalidas();
+    }
   })();
 </script>

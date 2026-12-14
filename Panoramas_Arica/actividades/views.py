@@ -21,6 +21,18 @@ def _hay_salidas(form, formset):
         form.add_error(None, 'Agrega al menos una fecha con su hora y cupos.')
     return hay
 
+def _es_difusion(form):
+    return form.cleaned_data.get('modalidad') == Actividad.Modalidad.DIFUSION
+
+
+def _validar(form, formset):
+    """El formulario siempre; el conjunto de fechas solo si la actividad no es de difusión."""
+    if not form.is_valid():
+        return False
+    if _es_difusion(form):
+        return True
+    return formset.is_valid() and _hay_salidas(form, formset)
+
 def _render_panel(request, form=None, formset=None, form_soporte=None, abrir_modal=False, abrir_soporte=False):
     actividades = (
         request.user.actividades
@@ -63,11 +75,12 @@ def panel_proveedor(request):
 def crear_actividad(request):
     form = ActividadForm(request.POST, request.FILES)
     formset = DisponibilidadFormSet(request.POST, instance=Actividad())
-    if form.is_valid() and formset.is_valid() and _hay_salidas(form, formset):
+    if _validar(form, formset):
         with transaction.atomic():
             actividad = form.guardar(request.user)
-            formset.instance = actividad
-            formset.save()
+            if not _es_difusion(form):
+                formset.instance = actividad
+                formset.save()
         messages.success(request, f'Actividad «{actividad.titulo}» creada.')
         return redirect('actividades:panel')
     return _render_panel(request, form=form, formset=formset, abrir_modal=True)
@@ -78,10 +91,13 @@ def editar_actividad(request, pk):
     if request.method == 'POST':
         form = ActividadForm(request.POST, request.FILES, instance=actividad)
         formset = DisponibilidadFormSet(request.POST, instance=actividad)
-        if form.is_valid() and formset.is_valid() and _hay_salidas(form, formset):
+        if _validar(form, formset):
             with transaction.atomic():
                 form.guardar(request.user)
-                formset.save()
+                if _es_difusion(form):
+                    actividad.disponibilidades.all().delete()
+                else:
+                    formset.save()
             messages.success(request, 'Los cambios se guardaron.')
             return redirect('actividades:panel')
     else:
