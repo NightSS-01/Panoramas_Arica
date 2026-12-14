@@ -48,6 +48,8 @@ class Reserva(models.Model):
     devolucion = models.CharField(max_length=10, choices=Devolucion.choices, blank=True)
     devolucion_nota = models.CharField(max_length=200, blank=True)
     devolucion_en = models.DateTimeField(null=True, blank=True)
+    acepta_politicas = models.BooleanField(default=False)
+    politicas_aceptadas_en = models.DateTimeField(null=True, blank=True)
 
     class Meta:
         ordering = ['-creada_en']
@@ -68,3 +70,32 @@ class Reserva(models.Model):
     @property
     def inicio_salida(self):
         return timezone.make_aware(datetime.combine(self.fecha, self.hora or time(0, 0)))
+
+class Asistente(models.Model):
+    class TipoDocumento(models.TextChoices):
+        RUT = 'rut', 'RUT'
+        DNI = 'dni', 'DNI'
+        PASAPORTE = 'pasaporte', 'Pasaporte'
+
+    class Genero(models.TextChoices):
+        FEMENINO = 'femenino', 'Femenino'
+        MASCULINO = 'masculino', 'Masculino'
+        OTRO = 'otro', 'Otro'
+        NO_INDICA = 'no_indica', 'Prefiero no indicarlo'
+
+    reserva = models.ForeignKey(Reserva, on_delete=models.CASCADE, related_name='asistentes')
+    nombre = models.CharField(max_length=120)
+    documento_tipo = models.CharField(max_length=10, choices=TipoDocumento.choices)
+    documento = models.CharField(max_length=20)
+    pais = models.CharField(max_length=60)
+    telefono = models.CharField(max_length=20, blank=True)
+    email = models.EmailField(blank=True)
+    genero = models.CharField(max_length=10, choices=Genero.choices)
+    edad = models.PositiveSmallIntegerField()
+    observaciones = models.TextField(max_length=500, blank=True)
+
+    class Meta:
+        ordering = ['id']
+
+    def __str__(self):
+        return f'{self.nombre} ({self.reserva.buy_order})'

@@ -37,7 +37,7 @@ def _render_panel(request, form=None, formset=None, form_soporte=None, abrir_mod
     actividades = (
         request.user.actividades
         .select_related('categoria')
-        .prefetch_related('disponibilidades', 'reservas__usuario')
+        .prefetch_related('disponibilidades', 'reservas__usuario','reservas__asistentes')
     )
     # Reservas de todas las actividades de este proveedor, las más nuevas primero
     reservas = sorted(

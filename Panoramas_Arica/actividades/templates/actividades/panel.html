@@ -169,6 +169,7 @@
                 </td>
                 <td>
                   {% if r.estado == 'confirmada' %}
+                  <a href="{% url 'reservas:asistentes_proveedor' r.pk %}" class="btn-panel">Ver asistentes ({{ r.asistentes.all|length }})</a>
                     <form method="post" action="{% url 'reservas:cancelar_proveedor' r.pk %}"
                           onsubmit="return confirm('¿Cancelar esta reserva? El cliente recibirá una devolución total.');">
                       {% csrf_token %}
@@ -230,7 +231,7 @@
               <small class="campo__ayuda">Obligatorio en actividades reservables.</small>
               {% for e in form.ubicacion.errors %}<div class="campo__error">{{ e }}</div>{% endfor %}
             </div>
-            
+
             <div class="campo-fila">
               <div class="campo">
                 <label for="{{ form.modalidad.id_for_label }}">Tipo de actividad *</label>

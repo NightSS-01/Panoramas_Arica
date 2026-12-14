@@ -6,7 +6,7 @@
 <a href="{% url 'detalle' actividad.pk %}" class="detalle__volver">← Volver al detalle</a>
 
 <div class="row justify-content-center mt-3">
-  <div class="col-lg-6">
+  <div class="col-lg-8">
     <div class="card shadow-sm border-0 rounded-4">
       <div class="card-body p-4">
         <p class="text-uppercase small fw-bold mb-1">Reserva</p>
@@ -24,21 +24,43 @@
             {% for error in form.non_field_errors %}
               <div class="alert alert-danger">{{ error }}</div>
             {% endfor %}
-            {% for campo in form %}
-              <div class="mb-3">
-                <label for="{{ campo.id_for_label }}" class="form-label">{{ campo.label }}</label>
-                {{ campo }}
-                {% for error in campo.errors %}
-                  <div class="text-danger small">{{ error }}</div>
-                {% endfor %}
-              </div>
+
+            <div class="mb-3">
+              <label for="{{ form.disponibilidad.id_for_label }}" class="form-label">{{ form.disponibilidad.label }}</label>
+              {{ form.disponibilidad }}
+              {% for error in form.disponibilidad.errors %}<div class="text-danger small">{{ error }}</div>{% endfor %}
+            </div>
+            <div class="mb-3">
+              <label for="{{ form.cantidad.id_for_label }}" class="form-label">{{ form.cantidad.label }}</label>
+              {{ form.cantidad }}
+              {% for error in form.cantidad.errors %}<div class="text-danger small">{{ error }}</div>{% endfor %}
+            </div>
+
+            <h2 class="h5 mt-4">Datos de los asistentes</h2>
+            <p class="text-muted small">Completa los datos de cada persona que asistirá. La primera es el titular de la reserva.</p>
+            {{ formset.management_form }}
+            {% for error in formset.non_form_errors %}
+              <div class="alert alert-danger">{{ error }}</div>
             {% endfor %}
+            <div id="asistentes-lista">
+              {% for f in formset %}{% include 'reservas/_asistente_form.html' with f=f %}{% endfor %}
+            </div>
+            <template id="asistente-plantilla">
+              {% include 'reservas/_asistente_form.html' with f=formset.empty_form %}
+            </template>
+
+            <div class="form-check mb-3">
+              {{ form.acepta_politicas }}
+              <label class="form-check-label" for="{{ form.acepta_politicas.id_for_label }}">
+                He leído y acepto las
+                <a href="{% url 'reservas:politicas' %}" target="_blank">políticas de reserva y cancelación</a>
+              </label>
+              {% for error in form.acepta_politicas.errors %}<div class="text-danger small">{{ error }}</div>{% endfor %}
+            </div>
+
             <button type="submit" class="btn btn-pill btn-accent w-100 mt-2">
               {% if actividad.precio %}Continuar al pago{% else %}Confirmar reserva{% endif %}
             </button>
-            <p class="small text-muted mt-2">
-              Al reservar aceptas las <a href="{% url 'reservas:politicas' %}" target="_blank">políticas de reserva y cancelación</a>.
-            </p>
             {% if actividad.precio %}
               <p class="text-muted small text-center mt-3 mb-0">Serás redirigido a Webpay para completar el pago.</p>
             {% endif %}
@@ -48,4 +70,39 @@
     </div>
   </div>
 </div>
+<script>
+  (function () {
+    const cantidad = document.getElementById('{{ form.cantidad.id_for_label }}');
+    const lista = document.getElementById('asistentes-lista');
+    const plantilla = document.getElementById('asistente-plantilla');
+    const total = document.getElementById('{{ formset.management_form.TOTAL_FORMS.id_for_label }}');
+    if (!cantidad || !lista || !plantilla) return;
+    const maximo = {{ form.cantidad.field.max_value }};
+
+    function numerar() {
+      lista.querySelectorAll('.asistente-titulo').forEach(function (t, i) {
+        t.textContent = 'Asistente ' + (i + 1) + (i === 0 ? ' (titular)' : '');
+      });
+    }
+
+    function sincronizar() {
+      const n = parseInt(cantidad.value, 10);
+      if (isNaN(n) || n < 1 || n > maximo) return;
+      let actuales = lista.querySelectorAll('.asistente-bloque').length;
+      while (actuales < n) {
+        lista.insertAdjacentHTML('beforeend', plantilla.innerHTML.replaceAll('__prefix__', actuales));
+        actuales++;
+      }
+      while (actuales > n) {
+        lista.lastElementChild.remove();
+        actuales--;
+      }
+      total.value = actuales;
+      numerar();
+    }
+
+    cantidad.addEventListener('input', sincronizar);
+    sincronizar();
+  })();
+</script>
 {% endblock %}

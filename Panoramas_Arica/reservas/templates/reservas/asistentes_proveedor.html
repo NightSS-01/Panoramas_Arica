@@ -1,0 +1,56 @@
+{% extends 'actividades/proveedor_base.html' %}
+
+{% block titulo %}Asistentes de la reserva{% endblock %}
+
+{% block contenido %}
+  <a href="{% url 'actividades:panel' %}" class="volver-enlace">← Volver al panel</a>
+
+  <section class="form-pagina">
+    <small class="panel-etiqueta">ASISTENTES</small>
+    <h1 class="form-pagina__titulo">{{ reserva.actividad_titulo }}</h1>
+    <p>
+      {{ reserva.fecha|date:"j \d\e F \d\e Y" }}{% if reserva.hora %} · {{ reserva.hora|time:"H:i" }}{% endif %}
+      · {{ reserva.cantidad }} persona{{ reserva.cantidad|pluralize }}
+      · Reserva {{ reserva.buy_order }}
+    </p>
+    <p class="text-muted small">
+      Reservada por {{ reserva.usuario.get_full_name|default:reserva.usuario.email }}.
+      {% if reserva.politicas_aceptadas_en %}Políticas aceptadas el {{ reserva.politicas_aceptadas_en|date:"j M Y, H:i" }}.{% endif %}
+    </p>
+
+    <div style="overflow-x: auto;">
+      <table class="tabla-reservas">
+        <thead>
+          <tr>
+            <th>#</th>
+            <th>Nombre</th>
+            <th>Documento</th>
+            <th>País</th>
+            <th>Género</th>
+            <th>Edad</th>
+            <th>Teléfono</th>
+            <th>Correo</th>
+            <th>Observaciones</th>
+          </tr>
+        </thead>
+        <tbody>
+          {% for a in reserva.asistentes.all %}
+          <tr>
+            <td>{{ forloop.counter }}{% if forloop.first %} <small>(titular)</small>{% endif %}</td>
+            <td class="tabla-reservas__cliente">{{ a.nombre }}</td>
+            <td class="tabla-reservas__suave">{{ a.get_documento_tipo_display }} {{ a.documento }}</td>
+            <td class="tabla-reservas__suave">{{ a.pais }}</td>
+            <td class="tabla-reservas__suave">{{ a.get_genero_display }}</td>
+            <td class="tabla-reservas__suave">{{ a.edad }}</td>
+            <td class="tabla-reservas__suave">{{ a.telefono|default:"—" }}</td>
+            <td class="tabla-reservas__suave">{{ a.email|default:"—" }}</td>
+            <td class="tabla-reservas__suave">{{ a.observaciones|default:"—" }}</td>
+          </tr>
+          {% empty %}
+          <tr><td colspan="9">Esta reserva no tiene asistentes registrados.</td></tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  </section>
+{% endblock %}

@@ -18,8 +18,8 @@ from actividades.models import Actividad, Disponibilidad
 from cuentas.decorador import rol_requerido
 
 from . import transbank
-from .forms import ReservaForm, MAX_CUPOS_POR_PERSONA
-from .models import Reserva
+from .forms import ReservaForm, MAX_CUPOS_POR_PERSONA, AsistenteFormSet
+from .models import Reserva, Asistente
 
 ERRORES_DE_RED = (TransbankError, requests.RequestException)
 MINUTOS_RETENCION = 10
@@ -102,8 +102,8 @@ def _consultar_transbank(token):
     except ERRORES_DE_RED:
         return None
 
-def _crear_reserva(request, actividad, disponibilidad, cantidad, estado, expira_en=None):
-    return Reserva.objects.create(
+def _crear_reserva(request, actividad, disponibilidad, cantidad, estado, asistentes, expira_en=None):
+    reserva = Reserva.objects.create(
         usuario=request.user,
         actividad=actividad,
         disponibilidad=disponibilidad,
@@ -115,54 +115,78 @@ def _crear_reserva(request, actividad, disponibilidad, cantidad, estado, expira_
         estado=estado,
         expira_en=expira_en,
         buy_order=_nueva_orden(),
+        acepta_politicas=True,
+        politicas_aceptadas_en=timezone.now(),
     )
+    Asistente.objects.bulk_create(
+        [Asistente(reserva=reserva, **datos) for datos in asistentes]
+    )
+    return reserva
 
 
 @rol_requerido('usuario')
 def iniciar(request, actividad_id):
     liberar_vencidas()
-    actividad = get_object_or_404(Actividad, pk=actividad_id, publicada=True, proveedor__is_active=True)
+    actividad = get_object_or_404(
+        Actividad, pk=actividad_id, publicada=True, proveedor__is_active=True
+    )
     form = ReservaForm(request.POST or None, actividad=actividad, usuario=request.user)
+    if request.method == 'POST':
+        formset = AsistenteFormSet(request.POST, prefix='asistentes')
+    else:
+        # el primer asistente (el titular) se precarga con los datos de la cuenta
+        formset = AsistenteFormSet(prefix='asistentes', initial=[{
+            'nombre': request.user.get_full_name(),
+            'email': request.user.email,
+        }])
 
     motivo = _motivo_bloqueo(actividad)
     if not motivo and not form.fields['disponibilidad'].queryset.exists():
         motivo = 'Esta actividad no tiene fechas con cupos disponibles.'
 
     if not motivo and request.method == 'POST' and form.is_valid():
-        disponibilidad = form.cleaned_data['disponibilidad']
         cantidad = form.cleaned_data['cantidad']
-        if actividad.precio * cantidad == 0:
-            reserva = _reservar_sin_costo(request, actividad, disponibilidad, cantidad)
-            if reserva:
-                return redirect('reservas:resultado', pk=reserva.pk)
-            form.add_error('cantidad', 'Ya no quedan cupos suficientes para esa fecha.')
-        else:
-            respuesta = _iniciar_pago(request, actividad, disponibilidad, cantidad)
-            if respuesta is not None:
-                return respuesta
+        if formset.total_form_count() != cantidad:
+            form.add_error('cantidad', 'La cantidad de personas no coincide con los formularios enviados.')
+        elif formset.is_valid():
+            disponibilidad = form.cleaned_data['disponibilidad']
+            asistentes = [f.cleaned_data for f in formset.forms]
+            if actividad.precio * cantidad == 0:
+                reserva = _reservar_sin_costo(request, actividad, disponibilidad, cantidad, asistentes)
+                if reserva:
+                    return redirect('reservas:resultado', pk=reserva.pk)
+            else:
+                respuesta = _iniciar_pago(request, actividad, disponibilidad, cantidad, asistentes)
+                if respuesta is not None:
+                    return respuesta
             form.add_error('cantidad', 'Ya no quedan cupos suficientes para esa salida.')
 
-    return render(request, 'reservas/iniciar.html',
-                  {'actividad': actividad, 'form': form, 'motivo': motivo})
+    return render(request, 'reservas/iniciar.html', {
+        'actividad': actividad, 'form': form, 'formset': formset, 'motivo': motivo,
+    })
 
 
-def _reservar_sin_costo(request, actividad, disponibilidad, cantidad):
+def _reservar_sin_costo(request, actividad, disponibilidad, cantidad, asistentes):
     """Reserva directa, sin pasar por Transbank. Devuelve None si ya no hay cupos."""
     with transaction.atomic():
         disp = _retener_cupos(disponibilidad.pk, cantidad)
         if disp is None:
             return None
-        return _crear_reserva(request, actividad, disp, cantidad, Reserva.Estado.CONFIRMADA)
+        return _crear_reserva(
+            request, actividad, disp, cantidad, Reserva.Estado.CONFIRMADA, asistentes
+        )
 
 
-def _iniciar_pago(request, actividad, disponibilidad, cantidad):
-    disp = _retener_cupos(disponibilidad.pk, cantidad)
-    if disp is None:
-        return None
+def _iniciar_pago(request, actividad, disponibilidad, cantidad, asistentes):
     vence = timezone.now() + timedelta(minutes=MINUTOS_RETENCION)
-    reserva = _crear_reserva(
-        request, actividad, disp, cantidad, Reserva.Estado.PENDIENTE, expira_en=vence
-    )
+    with transaction.atomic():
+        disp = _retener_cupos(disponibilidad.pk, cantidad)
+        if disp is None:
+            return None
+        reserva = _crear_reserva(
+            request, actividad, disp, cantidad, Reserva.Estado.PENDIENTE, asistentes,
+            expira_en=vence,
+        )
     return_url = request.build_absolute_uri(reverse('reservas:retorno'))
     try:
         respuesta = transbank.crear(
@@ -288,6 +312,16 @@ def cancelar_proveedor(request, pk):
     elif cancelar_reserva(reserva, Reserva.CanceladaPor.PROVEEDOR):
         messages.success(request, 'Reserva cancelada. El cliente tiene devolución total pendiente.')
     return redirect('actividades:panel')
+
+@rol_requerido('proveedor', login='cuentas:login_proveedores')
+def asistentes_proveedor(request, pk):
+    reserva = get_object_or_404(
+        Reserva.objects.select_related('usuario').prefetch_related('asistentes'),
+        pk=pk,
+        actividad__proveedor=request.user,
+        estado=Reserva.Estado.CONFIRMADA,
+    )
+    return render(request, 'reservas/asistentes_proveedor.html', {'reserva': reserva})
 
 @rol_requerido('usuario')
 def mis_reservas(request):

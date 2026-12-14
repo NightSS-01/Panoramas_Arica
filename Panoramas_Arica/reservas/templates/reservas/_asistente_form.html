@@ -1,0 +1,14 @@
+<div class="asistente-bloque border rounded-3 p-3 mb-3">
+  <h2 class="h6 asistente-titulo mb-3"></h2>
+  <div class="row g-2">
+    {% for campo in f %}
+      <div class="{% if campo.name == 'nombre' or campo.name == 'observaciones' %}col-12{% else %}col-md-6{% endif %}">
+        <label for="{{ campo.id_for_label }}" class="form-label small mb-1">
+          {{ campo.label }}{% if campo.field.required %} *{% endif %}
+        </label>
+        {{ campo }}
+        {% for e in campo.errors %}<div class="text-danger small">{{ e }}</div>{% endfor %}
+      </div>
+    {% endfor %}
+  </div>
+</div>
