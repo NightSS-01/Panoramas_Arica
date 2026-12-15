@@ -54,34 +54,11 @@
         </div>
       </div>
       {% include 'reutilizables/_salidas.html' %}
-      <div class="campo">
-        <label for="{{ form.imagen.id_for_label }}">Imagen de la actividad</label>
-        {% if actividad.imagen %}
-          <img src="{{ actividad.imagen.url }}" alt="Imagen actual" class="form-pagina__imagen">
-        {% endif %}
-        <label for="{{ form.imagen.id_for_label }}" class="zona-imagenes">
-          <strong id="zona-imagenes-texto">{% if actividad.imagen %}Cambiar imagen{% else %}Seleccionar imagen{% endif %}</strong>
-          <small>JPG o PNG · máximo 2 MB · si no eliges una nueva, se conserva la actual</small>
-        </label>
-        {{ form.imagen }}
-        {% for e in form.imagen.errors %}<div class="campo__error">{{ e }}</div>{% endfor %}
-      </div>
-
+      {% include 'reutilizables/_imagenes.html' %}
       <div class="form-pagina__pie">
         <a href="{% url 'actividades:panel' %}" class="modal-actividad__cancelar">Cancelar</a>
         <button type="submit" class="btn-panel btn-panel--acento">Guardar cambios</button>
       </div>
     </form>
   </section>
-{% endblock %}
-
-{% block scripts %}
-<script>
-  const inputImagen = document.getElementById('{{ form.imagen.id_for_label }}');
-  inputImagen.addEventListener('change', function () {
-    if (inputImagen.files.length) {
-      document.getElementById('zona-imagenes-texto').textContent = inputImagen.files[0].name;
-    }
-  });
-</script>
 {% endblock %}

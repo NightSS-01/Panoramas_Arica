@@ -2,18 +2,20 @@ from django import forms
 from django.db import transaction
 from django.utils import timezone
 from reservas.models import Reserva
-from .models import Actividad, Disponibilidad
+from .models import Actividad, Disponibilidad, ImagenActividad, MAX_IMAGENES
 
 MAX_CUPOS_POR_SALIDA = 500
 MAX_PRECIO = 500000
 LARGO_MIN_TITULO = 5
 LARGO_MIN_DESCRIPCION = 30
+MIN_ANCHO_IMAGEN = 1200
+MIN_ALTO_IMAGEN = 675
 
 class ActividadForm(forms.ModelForm):
 
     class Meta:
         model = Actividad
-        fields = ['titulo', 'descripcion', 'categoria', 'modalidad', 'ubicacion', 'precio', 'imagen']
+        fields = ['titulo', 'descripcion', 'categoria', 'modalidad', 'ubicacion', 'precio']
         widgets = {
             'titulo': forms.TextInput(attrs={'placeholder': 'Ej. Ruta fotográfica por el humedal'}),
             'descripcion': forms.Textarea(attrs={
@@ -22,28 +24,13 @@ class ActividadForm(forms.ModelForm):
             }),
             'ubicacion': forms.TextInput(attrs={'placeholder': 'Ej. Muelle de pescadores, Arica'}),
             'precio': forms.NumberInput(attrs={'placeholder': '$ CLP', 'min': 0, 'max': MAX_PRECIO}),
-            'imagen': forms.FileInput(),
         }
 
     def __init__(self, *args, **kwargs):
         super().__init__(*args, **kwargs)
-        for nombre, campo in self.fields.items():
-            if nombre != 'imagen':
-                campo.widget.attrs['class'] = 'campo__control'
+        for campo in self.fields.values():
+            campo.widget.attrs['class'] = 'campo__control'
         self.fields['categoria'].empty_label = 'Sin categoría'
-        self.fields['imagen'].widget.attrs.update(
-            {'hidden': True, 'accept': 'image/jpeg,image/png'}
-        )
-
-    def clean_imagen(self):
-        imagen = self.cleaned_data.get('imagen')
-        # Solo se revisa si se subió un archivo nuevo (al editar sin cambiar, llega la imagen guardada)
-        if imagen and hasattr(imagen, 'image'):
-            if imagen.size > 2 * 1024 * 1024:
-                raise forms.ValidationError('La imagen no puede pesar más de 2 MB.')
-            if imagen.image.format not in ('JPEG', 'PNG'):
-                raise forms.ValidationError('Solo se aceptan imágenes JPG o PNG.')
-        return imagen
     
     def clean_titulo(self):
         titulo = self.cleaned_data['titulo']
@@ -173,6 +160,38 @@ class BaseDisponibilidadFormSet(forms.BaseInlineFormSet):
                 raise forms.ValidationError('Hay dos salidas con la misma fecha y hora.')
             vistas.add(clave)
 
+class ImagenActividadForm(forms.ModelForm):
+    class Meta:
+        model = ImagenActividad
+        fields = ['imagen']
+        widgets = {
+            'imagen': forms.FileInput(attrs={'accept': 'image/jpeg,image/png', 'hidden': True}),
+        }
+
+    def clean_imagen(self):
+        imagen = self.cleaned_data.get('imagen')
+        # Solo se revisa si se subió un archivo nuevo (si no cambió, llega la imagen ya guardada)
+        if imagen and hasattr(imagen, 'image'):
+            if imagen.size > 2 * 1024 * 1024:
+                raise forms.ValidationError('La imagen no puede pesar más de 2 MB.')
+            if imagen.image.format not in ('JPEG', 'PNG'):
+                raise forms.ValidationError('Solo se aceptan imágenes JPG o PNG.')
+            ancho, alto = imagen.image.width, imagen.image.height
+            if ancho < MIN_ANCHO_IMAGEN or alto < MIN_ALTO_IMAGEN:
+                raise forms.ValidationError(
+                    f'La imagen mide {ancho}×{alto} px; el mínimo es '
+                    f'{MIN_ANCHO_IMAGEN}×{MIN_ALTO_IMAGEN} px para que se vea nítida.'
+                )
+        return imagen
+
+ImagenFormSet = forms.inlineformset_factory(
+    Actividad, ImagenActividad,
+    form=ImagenActividadForm,
+    extra=MAX_IMAGENES,
+    max_num=MAX_IMAGENES,
+    validate_max=True,
+    can_delete=True,
+)
 
 DisponibilidadFormSet = forms.inlineformset_factory(
     Actividad, Disponibilidad,
@@ -181,3 +200,4 @@ DisponibilidadFormSet = forms.inlineformset_factory(
     extra=1,
     can_delete=True,
 )
+

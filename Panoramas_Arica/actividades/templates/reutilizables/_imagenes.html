@@ -1,0 +1,38 @@
+<div class="campo" id="bloque-imagenes">
+  <label>Imágenes de la actividad (hasta 4)</label>
+  <small class="campo__ayuda">JPG o PNG · máximo 2 MB cada una · mínimo  1200×675 px (ideal 1920×1080, en horizontal)· la primera es la portada.</small>
+  {{ imagenes.management_form }}
+  {% for e in imagenes.non_form_errors %}<div class="campo__error">{{ e }}</div>{% endfor %}
+
+  <div class="imagenes-grid">
+    {% for f in imagenes %}
+      <div class="img-slot-caja">
+        {{ f.id }}
+         <label for="{{ f.imagen.id_for_label }}" class="zona-imagenes img-slot">
+         <img class="img-slot__preview" alt=""
+               {% if f.instance.pk %}src="{{ f.instance.imagen.url }}"{% else %}hidden{% endif %}>
+         <span class="img-slot__texto">+ Agregar imagen</span>
+         </label>
+        {{ f.imagen }}
+        {% if f.instance.pk %}
+          <label class="img-slot__quitar">{{ f.DELETE }} Quitar</label>
+        {% endif %}
+        {% for e in f.imagen.errors %}<div class="campo__error">{{ e }}</div>{% endfor %}
+      </div>
+    {% endfor %}
+  </div>
+</div>
+
+<script>
+(function () {
+  document.getElementById('bloque-imagenes').addEventListener('change', function (e) {
+    if (!e.target.matches('input[type=file]')) return;
+    const vista = e.target.closest('.img-slot-caja').querySelector('.img-slot__preview');
+    const archivo = e.target.files[0];
+    if (archivo) {
+      vista.src = URL.createObjectURL(archivo);
+      vista.hidden = false;
+    }
+  });
+})();
+</script>

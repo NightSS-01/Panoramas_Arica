@@ -21,9 +21,48 @@
   </div>
 </header>
 
-<section class="galeria">
-  <div class="galeria__principal" style="background-image: url('{{ actividad.imagen_url }}'); grid-column: 1 / -1; min-height: 420px;"></div>
+{% with fotos=actividad.imagenes.all %}
+<section class="gd">
+  {% if fotos %}
+    <div id="gd-carrusel" class="carousel slide gd__visor" data-bs-ride="false">
+      <div class="carousel-inner">
+        {% for foto in fotos %}
+          <div class="carousel-item {% if forloop.first %}active{% endif %}">
+            <img src="{{ foto.imagen.url }}" class="gd__img"
+                 alt="{{ actividad.titulo }} · imagen {{ forloop.counter }}">
+          </div>
+        {% endfor %}
+      </div>
+      {% if fotos|length > 1 %}
+        <button class="carousel-control-prev" type="button" data-bs-target="#gd-carrusel" data-bs-slide="prev">
+          <span class="carousel-control-prev-icon" aria-hidden="true"></span>
+          <span class="visually-hidden">Anterior</span>
+        </button>
+        <button class="carousel-control-next" type="button" data-bs-target="#gd-carrusel" data-bs-slide="next">
+          <span class="carousel-control-next-icon" aria-hidden="true"></span>
+          <span class="visually-hidden">Siguiente</span>
+        </button>
+      {% endif %}
+    </div>
+
+    {% if fotos|length > 1 %}
+      <div class="gd__minis">
+        {% for foto in fotos %}
+          <button type="button" class="gd__mini {% if forloop.first %}activa{% endif %}"
+                  data-bs-target="#gd-carrusel" data-bs-slide-to="{{ forloop.counter0 }}"
+                  aria-label="Ver imagen {{ forloop.counter }}">
+            <img src="{{ foto.imagen.url }}" alt="">
+          </button>
+        {% endfor %}
+      </div>
+    {% endif %}
+  {% else %}
+    <div class="gd__visor">
+      <img src="{{ actividad.imagen_url }}" class="gd__img" alt="{{ actividad.titulo }}">
+    </div>
+  {% endif %}
 </section>
+{% endwith %}
 
 <div class="row g-4">
   <div class="col-lg-8">
@@ -75,4 +114,17 @@
   </aside>
 </div>
 {% endwith %}
+{% endblock %}
+
+{% block scripts %}
+<script>
+  const carrusel = document.getElementById('gd-carrusel');
+  if (carrusel) {
+    carrusel.addEventListener('slid.bs.carousel', function (e) {
+      document.querySelectorAll('.gd__mini').forEach(function (m, i) {
+        m.classList.toggle('activa', i === e.to);
+      });
+    });
+  }
+</script>
 {% endblock %}

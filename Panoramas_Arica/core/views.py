@@ -11,7 +11,7 @@ def inicio(request):
     modalidad = request.GET.get("modalidad", "")
     participantes = request.GET.get("participantes", "")
 
-    actividades = Actividad.objects.filter(publicada=True, proveedor__is_active=True).prefetch_related("disponibilidades")
+    actividades = Actividad.objects.filter(publicada=True, proveedor__is_active=True).prefetch_related("disponibilidades","imagenes")
     hoy = timezone.localdate()
     actividades = actividades.filter(
         Q(modalidad=Actividad.Modalidad.DIFUSION)

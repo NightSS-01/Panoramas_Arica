@@ -57,65 +57,6 @@
   font-weight: 600;
 }
 
-.galeria {
-  display: grid;
-  grid-template-columns: 2fr 1fr;
-  gap: 0.75rem;
-  margin-bottom: 2.5rem;
-}
-
-.galeria__principal {
-  position: relative;
-  min-height: 1000px;
-  border-radius: 24px;
-  background-size: cover;
-  background-position: center;
-}
-
-.galeria__contador {
-  position: absolute;
-  left: 1rem;
-  bottom: 1rem;
-  background: rgba(20, 16, 12, 0.7);
-  color: #fff;
-  border-radius: 999px;
-  padding: 0.3rem 0.8rem;
-  font-size: 0.75rem;
-  font-weight: 600;
-}
-
-.galeria__miniaturas {
-  display: grid;
-  grid-template-rows: repeat(3, 1fr);
-  gap: 0.75rem;
-}
-
-.galeria__mini {
-  min-height: 130px;
-  border-radius: 16px;
-  background-size: cover;
-  background-position: center;
-}
-
-@media (max-width: 767px) {
-  .galeria {
-    grid-template-columns: 1fr;
-  }
-
-  .galeria__principal {
-    min-height: 260px;
-  }
-
-  .galeria__miniaturas {
-    grid-template-rows: none;
-    grid-template-columns: repeat(3, 1fr);
-  }
-
-  .galeria__mini {
-    min-height: 90px;
-  }
-}
-
 .detalle__etiqueta {
   margin: 0 0 0.5rem;
   color: var(--color-acento);
@@ -187,4 +128,62 @@
   font-weight: 700;
   letter-spacing: 0.15em;
   text-transform: uppercase;
+}
+
+.gd { margin-bottom: 2.5rem; }
+
+.gd__visor {
+  border-radius: 24px;
+  overflow: hidden;
+  background: #f1f1f1;
+}
+
+.gd__img {
+  display: block;
+  width: 100%;
+  aspect-ratio: 16 / 9;
+  object-fit: cover;
+}
+
+.gd__visor .carousel-control-prev-icon,
+.gd__visor .carousel-control-next-icon {
+  width: 2.5rem;
+  height: 2.5rem;
+  background-color: rgba(0, 0, 0, 0.45);
+  background-size: 55%;
+  border-radius: 50%;
+}
+
+.gd__minis {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 0.6rem;
+  margin-top: 0.75rem;
+}
+
+.gd__mini {
+  padding: 0;
+  border: 2px solid transparent;
+  border-radius: 14px;
+  overflow: hidden;
+  background: none;
+  opacity: 0.65;
+  cursor: pointer;
+}
+
+.gd__mini img {
+  display: block;
+  width: 100%;
+  aspect-ratio: 4 / 3;
+  object-fit: cover;
+}
+
+.gd__mini.activa {
+  border-color: var(--color-acento);
+  opacity: 1;
+}
+
+@media (max-width: 767px) {
+  .gd__visor { border-radius: 16px; }
+  .gd__img { aspect-ratio: 4 / 3; }
 }

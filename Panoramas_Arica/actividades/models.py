@@ -3,7 +3,7 @@ from django.db import models
 from django.templatetags.static import static
 from django.utils import timezone
 
-
+MAX_IMAGENES = 4
 class Categoria(models.Model):
     nombre = models.CharField(max_length=60, unique=True)
 
@@ -87,7 +87,10 @@ class Actividad(models.Model):
 
     @property
     def imagen_url(self):
-        if self.imagen:
+        imagenes = list(self.imagenes.all())
+        if imagenes:
+            return imagenes[0].imagen.url
+        if self.imagen:  # respaldo mientras exista el campo antiguo
             return self.imagen.url
         return static('actividades/img/sin-imagen.png')
 
@@ -117,3 +120,17 @@ class Disponibilidad(models.Model):
 
     def __str__(self):
         return f'{self.actividad} · {self.fecha} {self.hora or ""} · {self.cupos_disponibles} cupos'
+
+class ImagenActividad(models.Model):
+    actividad = models.ForeignKey(
+        Actividad, on_delete=models.CASCADE, related_name='imagenes'
+    )
+    imagen = models.ImageField(upload_to='actividades/')
+    orden = models.PositiveSmallIntegerField(default=0)
+
+    class Meta:
+        ordering = ['orden', 'id']
+        verbose_name_plural = 'imágenes de actividad'
+
+    def __str__(self):
+        return f'{self.actividad} · imagen {self.orden + 1}'
