@@ -61,10 +61,10 @@
     {% if r.estado == 'sin_cupos' %}
       <p class="mr-nota">Tu pago se recibió, pero ya no quedaban cupos al confirmarlo. Escríbenos desde Soporte.</p>
     {% elif r.estado == 'confirmada' %}
-      <form method="post" action="{% url 'reservas:cancelar' r.pk %}"
-            onsubmit="return confirm('¿Cancelar esta reserva? Revisa las políticas de cancelación.');">
+      <form method="post" action="{% url 'reservas:cancelar' r.pk %}" class="mr-acciones"
+            onsubmit="return confirm('¿Cancelar esta reserva? Revisa las políticas de cancelación.');" >
         {% csrf_token %}
-        <button type="submit" class="mr-boton">Cancelar reserva</button>
+        <button type="submit" class="mr-boton mr-boton--contorno">Cancelar reserva</button>
         <a href="{% url 'reservas:politicas' %}" target="_blank" class="mr-nota">Ver políticas de cancelación</a>
       </form>
     {% elif r.estado == 'pendiente' or r.estado == 'rechazada' or r.estado == 'anulada' or r.estado == 'expirada' %}

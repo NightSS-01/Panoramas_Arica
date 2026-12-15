@@ -74,22 +74,34 @@
     <div class="panel">
       <p class="panel__titulo">Detalles de la actividad</p>
       <ul class="panel__lista">
-        {% if d %}
-        <li>
+        {% with futuras=actividad.disponibilidades_futuras %}
+        {% if futuras and actividad.modalidad != 'difusion' %}
+        <li class="panel__fechas-item">
           <span class="panel__icono"><i class="bi bi-calendar3"></i></span>
-          <div><small>Fecha</small><strong>{{ d.fecha|date:"j \d\e F \d\e Y" }}</strong></div>
+          <div class="fechas-caja">
+            <small>Fechas disponibles</small>
+            <div class="fechas">
+              {% for f in futuras %}
+              <div class="fechas__fila {% if f.cupos_disponibles == 0 %}fechas__fila--agotada{% endif %}">
+                <span class="fechas__cuando">
+                  <span class="fechas__dia">{{ f.fecha|date:"D j M Y" }}</span>
+                  {% if f.hora %}<span class="fechas__hora">{{ f.hora|time:"H:i" }} h</span>{% endif %}
+                </span>
+                <span class="fechas__cupos {% if f.cupos_disponibles == 0 %}fechas__cupos--agotado{% elif f.cupos_disponibles <= 3 %}fechas__cupos--pocos{% endif %}">
+                  {% if f.cupos_disponibles == 0 %}Agotado{% elif f.cupos_disponibles <= 3 %}¡Quedan {{ f.cupos_disponibles }}!{% else %}{{ f.cupos_disponibles }} cupos{% endif %}
+                </span>
+              </div>
+              {% endfor %}
+            </div>
+          </div>
         </li>
         {% endif %}
+        {% endwith %}
+
         {% if actividad.ubicacion %}
         <li>
           <span class="panel__icono"><i class="bi bi-geo-alt"></i></span>
           <div><small>Lugar</small><strong>{{ actividad.ubicacion }}</strong></div>
-        </li>
-        {% endif %}
-        {% if d and actividad.modalidad != 'difusion' %}
-        <li>
-          <span class="panel__icono"><i class="bi bi-people"></i></span>
-          <div><small>Disponibilidad</small><strong>{{ d.cupos_disponibles }} cupos disponibles</strong></div>
         </li>
         {% endif %}
       </ul>

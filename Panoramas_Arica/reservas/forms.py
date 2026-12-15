@@ -25,7 +25,7 @@ class ReservaForm(forms.Form):
         queryset=Disponibilidad.objects.none(),
         label='Fecha y hora',
         empty_label=None,
-        widget=forms.Select(attrs={'class': 'form-select'}),
+        widget=forms.RadioSelect,
     )
     cantidad = forms.IntegerField(
         label='Cantidad de personas',
@@ -53,6 +53,10 @@ class ReservaForm(forms.Form):
             cupos_totales__gt=F('cupos_reservados'),
         )
         campo.label_from_instance = self._etiqueta
+        if not self.is_bound:
+            primera = campo.queryset.first()
+            if primera:
+                campo.initial = primera.pk
 
     @staticmethod
     def _etiqueta(d):

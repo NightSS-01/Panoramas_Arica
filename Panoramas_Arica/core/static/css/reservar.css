@@ -1,0 +1,74 @@
+/* Bordes más visibles: Bootstrap los lee todos de esta variable */
+.reserva-form { --bs-border-color: #bdb7ac; }
+
+.reserva-form .form-control,
+.reserva-form .form-select { border-width: 1.5px; }
+
+.reserva-form .asistente-bloque { border-width: 1.5px !important; background: #fff; }
+
+main .card.reserva-card {
+  box-shadow: 0 0 0 1px #cfc9bf, 0 12px 32px rgba(0, 0, 0, 0.08) !important;
+}
+
+/* Fechas como tarjetas seleccionables */
+.fechas-opciones {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(170px, 1fr));
+  gap: 0.75rem;
+}
+
+.fecha-opcion {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  gap: 0.15rem;
+  padding: 0.8rem 1rem;
+  border: 1.5px solid var(--bs-border-color);
+  border-radius: 14px;
+  background: #fff;
+  cursor: pointer;
+  transition: border-color 0.15s, background 0.15s;
+}
+
+.fecha-opcion input {
+  position: absolute;
+  inset: 0;
+  margin: 0;
+  opacity: 0;
+  cursor: pointer;
+}
+
+.fecha-opcion:hover { border-color: var(--tema-naranja); }
+
+.fecha-opcion:has(input:checked) {
+  border-color: var(--tema-naranja);
+  background: var(--tema-naranja-suave);
+  box-shadow: 0 0 0 1px var(--tema-naranja);
+}
+
+.fecha-opcion:has(input:focus-visible) { outline: 2px solid var(--tema-naranja); outline-offset: 2px; }
+
+.fecha-opcion__fecha { font-weight: 700; text-transform: capitalize; }
+.fecha-opcion__hora { font-size: 0.8rem; color: #6b6b6b; }
+.fecha-opcion .fechas__cupos { align-self: flex-start; margin-top: 0.35rem; }
+
+/* Pestañas de asistentes */
+.asistentes-tabs { display: flex; flex-wrap: wrap; gap: 0.5rem; margin-bottom: 0.75rem; }
+.asistentes-tabs[hidden],
+.asistentes-nav[hidden] { display: none; }
+
+.asistente-tab {
+  padding: 0.4rem 1rem;
+  border: 1.5px solid var(--bs-border-color);
+  border-radius: 999px;
+  background: #fff;
+  color: #555;
+  font-size: 0.85rem;
+  font-weight: 600;
+}
+
+.asistente-tab.activa { background: var(--tema-naranja); border-color: var(--tema-naranja); color: #fff; }
+.asistente-tab.con-error { border-color: #dc3545; color: #dc3545; }
+.asistente-tab.activa.con-error { background: #dc3545; color: #fff; }
+
+.asistentes-nav { display: flex; justify-content: space-between; align-items: center; margin-bottom: 1.25rem; }

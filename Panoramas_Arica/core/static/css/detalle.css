@@ -187,3 +187,51 @@
   .gd__visor { border-radius: 16px; }
   .gd__img { aspect-ratio: 4 / 3; }
 }
+
+/* Fechas y cupos en la tarjeta lateral */
+.panel__lista li.panel__fechas-item { align-items: flex-start; }
+
+.fechas-caja { flex: 1; min-width: 0; }
+
+.fechas {
+  max-height: 230px;
+  margin-top: 0.35rem;
+  overflow-y: auto;
+}
+
+.fechas__fila {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 0.75rem;
+  padding: 0.55rem 0;
+  border-bottom: 1px solid var(--tema-borde, #e7e7e3);
+}
+
+.fechas__fila:last-child { border-bottom: none; }
+
+.fechas__cuando { display: flex; flex-direction: column; min-width: 0; }
+
+.fechas__dia {
+  font-size: 0.9rem;
+  font-weight: 700;
+  text-transform: capitalize;
+}
+
+.fechas__hora { font-size: 0.75rem; color: #8a847c; }
+
+.fechas__cupos {
+  flex: none;
+  padding: 0.2rem 0.65rem;
+  border-radius: 999px;
+  background: #E7F6EC;
+  color: #1B7A3E;
+  font-size: 0.75rem;
+  font-weight: 600;
+}
+
+.fechas__cupos--pocos   { background: #FFF4DE; color: #A86400; }
+.fechas__cupos--agotado { background: #EEE; color: #777; }
+
+.fechas__fila--agotada .fechas__dia,
+.fechas__fila--agotada .fechas__hora { opacity: 0.55; }
