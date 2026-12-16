@@ -1,13 +1,14 @@
 {% extends 'base.html' %}
-
+{% load static %}
 {% block titulo %}Reservar {{ actividad.titulo }} | Panoramas Arica{% endblock %}
 
 {% block contenido %}
+<link rel="stylesheet" href="{% static 'css/reservar.css' %}">
 <a href="{% url 'detalle' actividad.pk %}" class="detalle__volver">← Volver al detalle</a>
 
 <div class="row justify-content-center mt-3">
-  <div class="col-lg-6">
-    <div class="card shadow-sm border-0 rounded-4">
+  <div class="col-lg-8">
+    <div class="card shadow-sm border-0 rounded-4 reserva-card">
       <div class="card-body p-4">
         <p class="text-uppercase small fw-bold mb-1">Reserva</p>
         <h1 class="h3">{{ actividad.titulo }}</h1>
@@ -19,20 +20,64 @@
         {% if motivo %}
           <div class="alert alert-warning">{{ motivo }}</div>
         {% else %}
-          <form method="post" novalidate>
+          <form method="post" novalidate class="reserva-form">
             {% csrf_token %}
             {% for error in form.non_field_errors %}
               <div class="alert alert-danger">{{ error }}</div>
             {% endfor %}
-            {% for campo in form %}
-              <div class="mb-3">
-                <label for="{{ campo.id_for_label }}" class="form-label">{{ campo.label }}</label>
-                {{ campo }}
-                {% for error in campo.errors %}
-                  <div class="text-danger small">{{ error }}</div>
+
+            <div class="mb-4">
+              <label class="form-label fw-semibold">{{ form.disponibilidad.label }}</label>
+              <div class="fechas-opciones">
+                {% for radio in form.disponibilidad %}
+                  {% with d=radio.data.value.instance %}
+                  <label class="fecha-opcion" for="{{ radio.id_for_label }}">
+                    {{ radio.tag }}
+                    <span class="fecha-opcion__fecha">{{ d.fecha|date:"D j M Y" }}</span>
+                    {% if d.hora %}<span class="fecha-opcion__hora">{{ d.hora|time:"H:i" }} h</span>{% endif %}
+                    <span class="fechas__cupos {% if d.cupos_disponibles <= 3 %}fechas__cupos--pocos{% endif %}">
+                      {% if d.cupos_disponibles <= 3 %}¡Quedan {{ d.cupos_disponibles }}!{% else %}{{ d.cupos_disponibles }} cupos{% endif %}
+                    </span>
+                  </label>
+                  {% endwith %}
                 {% endfor %}
               </div>
+              {% for error in form.disponibilidad.errors %}<div class="text-danger small mt-1">{{ error }}</div>{% endfor %}
+            </div>
+            <div class="mb-3">
+              <label for="{{ form.cantidad.id_for_label }}" class="form-label">{{ form.cantidad.label }}</label>
+              {{ form.cantidad }}
+              {% for error in form.cantidad.errors %}<div class="text-danger small">{{ error }}</div>{% endfor %}
+            </div>
+
+            <h2 class="h5 mt-4">Datos de los asistentes</h2>
+            <p class="text-muted small">Completa los datos de cada persona que asistirá. La primera es el titular de la reserva.</p>
+            {{ formset.management_form }}
+            {% for error in formset.non_form_errors %}
+              <div class="alert alert-danger">{{ error }}</div>
             {% endfor %}
+            <div id="asistentes-tabs" class="asistentes-tabs"></div>
+            <div id="asistentes-lista">
+              {% for f in formset %}{% include 'reservas/_asistente_form.html' with f=f %}{% endfor %}
+            </div>
+            <div id="asistentes-nav" class="asistentes-nav">
+              <button type="button" id="asistente-anterior" class="btn btn-outline-secondary btn-sm rounded-pill">← Anterior</button>
+              <span id="asistente-paso" class="small text-muted"></span>
+              <button type="button" id="asistente-siguiente" class="btn btn-outline-secondary btn-sm rounded-pill">Siguiente →</button>
+            </div>
+            <template id="asistente-plantilla">
+              {% include 'reservas/_asistente_form.html' with f=formset.empty_form %}
+            </template>
+
+            <div class="form-check mb-3">
+              {{ form.acepta_politicas }}
+              <label class="form-check-label" for="{{ form.acepta_politicas.id_for_label }}">
+                He leído y acepto las
+                <a href="{% url 'reservas:politicas' %}" target="_blank">políticas de reserva y cancelación</a>
+              </label>
+              {% for error in form.acepta_politicas.errors %}<div class="text-danger small">{{ error }}</div>{% endfor %}
+            </div>
+
             <button type="submit" class="btn btn-pill btn-accent w-100 mt-2">
               {% if actividad.precio %}Continuar al pago{% else %}Confirmar reserva{% endif %}
             </button>
@@ -45,4 +90,82 @@
     </div>
   </div>
 </div>
+<script>
+  (function () {
+    const cantidad = document.getElementById('{{ form.cantidad.id_for_label }}');
+    const lista = document.getElementById('asistentes-lista');
+    const plantilla = document.getElementById('asistente-plantilla');
+    const total = document.getElementById('{{ formset.management_form.TOTAL_FORMS.id_for_label }}');
+    const tabs = document.getElementById('asistentes-tabs');
+    const nav = document.getElementById('asistentes-nav');
+    const anterior = document.getElementById('asistente-anterior');
+    const siguiente = document.getElementById('asistente-siguiente');
+    const paso = document.getElementById('asistente-paso');
+    if (!cantidad || !lista || !plantilla) return;
+    const maximo = {{ form.cantidad.field.max_value }};
+    let activo = 0;
+
+    function bloques() { return lista.querySelectorAll('.asistente-bloque'); }
+
+    function numerar() {
+      bloques().forEach(function (b, i) {
+        b.querySelector('.asistente-titulo').textContent =
+          'Asistente ' + (i + 1) + (i === 0 ? ' (titular)' : '');
+      });
+    }
+
+    function dibujarTabs() {
+      tabs.innerHTML = '';
+      bloques().forEach(function (b, i) {
+        const t = document.createElement('button');
+        t.type = 'button';
+        t.className = 'asistente-tab';
+        t.textContent = i === 0 ? 'Titular' : 'Asistente ' + (i + 1);
+        if (b.querySelector('.text-danger')) t.classList.add('con-error');
+        t.addEventListener('click', function () { mostrar(i); });
+        tabs.appendChild(t);
+      });
+    }
+
+    function mostrar(i) {
+      const todos = bloques();
+      activo = Math.max(0, Math.min(i, todos.length - 1));
+      todos.forEach(function (b, k) { b.hidden = k !== activo; });
+      tabs.querySelectorAll('.asistente-tab').forEach(function (t, k) {
+        t.classList.toggle('activa', k === activo);
+      });
+      anterior.disabled = activo === 0;
+      siguiente.disabled = activo === todos.length - 1;
+      paso.textContent = 'Asistente ' + (activo + 1) + ' de ' + todos.length;
+      tabs.hidden = nav.hidden = todos.length === 1;
+    }
+
+    function sincronizar() {
+      const n = parseInt(cantidad.value, 10);
+      if (isNaN(n) || n < 1 || n > maximo) return;
+      let actuales = bloques().length;
+      const antes = actuales;
+      while (actuales < n) {
+        lista.insertAdjacentHTML('beforeend', plantilla.innerHTML.replaceAll('__prefix__', actuales));
+        actuales++;
+      }
+      while (actuales > n) {
+        lista.lastElementChild.remove();
+        actuales--;
+      }
+      total.value = actuales;
+      numerar();
+      dibujarTabs();
+      mostrar(actuales > antes ? antes : activo);
+    }
+
+    anterior.addEventListener('click', function () { mostrar(activo - 1); });
+    siguiente.addEventListener('click', function () { mostrar(activo + 1); });
+    cantidad.addEventListener('input', sincronizar);
+
+    sincronizar();
+    const conError = Array.from(bloques()).findIndex(function (b) { return b.querySelector('.text-danger'); });
+    if (conError >= 0) mostrar(conError);
+  })();
+</script>
 {% endblock %}

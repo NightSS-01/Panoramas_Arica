@@ -35,4 +35,48 @@
 .mr-total p { margin: 0; font-size: 1.5rem; font-weight: 700; color: var(--mr-texto); }
 .mr-total span { font-size: .8rem; font-weight: 400; color: var(--mr-suave); }
 
-/* Datos de la
+/* Datos de la reserva */
+.mr-datos { display: grid; grid-template-columns: repeat(auto-fit, minmax(190px, 1fr)); gap: 16px; padding: 16px; border-radius: 14px; background: var(--mr-fondo); }
+.mr-dato { display: flex; align-items: center; gap: 12px; min-width: 0; }
+.mr-dato i { flex: none; display: grid; place-items: center; width: 38px; height: 38px; border-radius: 50%; background: #fff; color: var(--mr-acento); font-size: 1.05rem; }
+.mr-dato small { display: block; font-size: 12px; color: var(--mr-suave); }
+.mr-dato strong { display: block; font-size: .95rem; font-weight: 600; color: var(--mr-texto); overflow-wrap: anywhere; }
+
+/* Estados */
+.mr-badge { box-shadow: 0 2px 8px rgba(0,0,0,.12); }
+.mr-badge--confirmada { background: #E7F6EC; color: #1B7A3E; }
+.mr-badge--pendiente  { background: #FFF4DE; color: #A86400; }
+.mr-badge--sin_cupos,
+.mr-badge--rechazada  { background: #FDE8E8; color: #B42318; }
+.mr-badge--cancelada,
+.mr-badge--anulada,
+.mr-badge--expirada   { background: #EEE; color: #555; }
+
+/* Botones y notas */
+.mr-acciones { display: flex; align-items: center; flex-wrap: wrap; gap: 16px; margin: 0; }
+.mr-boton { display: inline-flex; align-items: center; gap: 8px; align-self: flex-start; padding: 10px 22px; border: 1px solid var(--mr-acento); border-radius: 999px; background: var(--mr-acento); color: #fff; font: inherit; font-weight: 600; text-decoration: none; cursor: pointer; transition: background .15s, color .15s; }
+.mr-boton:hover { background: #C93D00; border-color: #C93D00; color: #fff; }
+.mr-boton--contorno { background: #fff; color: var(--mr-acento); }
+.mr-boton--contorno:hover { background: var(--mr-acento); color: #fff; }
+.mr-nota { margin: 0; font-size: .875rem; color: var(--mr-suave); }
+a.mr-nota { text-decoration: underline; text-underline-offset: 3px; }
+a.mr-nota:hover { color: var(--mr-acento); }
+p.mr-nota { padding: 12px 16px; border-radius: 12px; background: var(--mr-fondo); }
+
+/* Sin reservas */
+.mr-vacio { padding: 48px 24px; text-align: center; border: 1px dashed var(--mr-borde); border-radius: 20px; background: #fff; }
+.mr-vacio i { font-size: 2.5rem; color: #C9C9C4; }
+.mr-vacio p { margin: 12px 0 20px; color: var(--mr-suave); }
+
+/* Tarjeta: detalle visual y ancho cómodo */
+.mr-tarjeta { transition: box-shadow .2s; }
+.mr-tarjeta:hover { box-shadow: 0 8px 24px rgba(0,0,0,.08); }
+.mr-encabezado, .mr-pestanas, .mr-tarjeta, .mr-vacio { max-width: 1100px; margin-left: auto; margin-right: auto; }
+
+/* Celular */
+@media (max-width: 767px) {
+  .mr-tarjeta { grid-template-columns: 1fr; }
+  .mr-tarjeta__imagen { min-height: 180px; }
+  .mr-tarjeta__superior { flex-direction: column; }
+  .mr-total { text-align: left; }
+}

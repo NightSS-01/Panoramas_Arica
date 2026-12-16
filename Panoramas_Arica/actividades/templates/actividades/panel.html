@@ -99,8 +99,8 @@
             </div>
             <h3 class="fila-actividad__titulo">{{ a.titulo }}</h3>
             <p class="fila-actividad__datos">
-              {% with d=a.primera_disponibilidad %}
-                {% if d %}{{ d.fecha|date:"j M Y" }} · {{ d.cupos }} cupos{% else %}Sin fechas{% endif %}
+              {% with d=a.proxima_disponibilidad %}
+                {% if d %}{{ d.fecha|date:"j M Y" }} · {{ d.cupos_disponibles }} cupos{% else %}Sin fechas{% endif %}
               {% endwith %}
               · {{ a.precio_texto }}
             </p>
@@ -152,6 +152,7 @@
                 <th>Personas</th>
                 <th>Total</th>
                 <th>Pago</th>
+                <th></th>
               </tr>
             </thead>
             <tbody>
@@ -165,6 +166,20 @@
                 <td class="tabla-reservas__total">{{ r.monto_texto }}</td>
                 <td>
                   <span class="pago {% if r.exitosa %}pago--pagado{% elif r.estado == 'pendiente' %}pago--pendiente{% elif r.estado == 'sin_cupos' %}pago--alerta{% else %}pago--fallido{% endif %}">{{ r.get_estado_display }}</span>
+                </td>
+                <td>
+                  {% if r.estado == 'confirmada' %}
+                  <a href="{% url 'reservas:asistentes_proveedor' r.pk %}" class="btn-panel">Ver asistentes ({{ r.asistentes.all|length }})</a>
+                    <form method="post" action="{% url 'reservas:cancelar_proveedor' r.pk %}"
+                          onsubmit="return confirm('¿Cancelar esta reserva? El cliente recibirá una devolución total.');">
+                      {% csrf_token %}
+                      <button type="submit" class="btn-panel">Cancelar</button>
+                    </form>
+                  {% elif r.devolucion == 'pendiente' %}
+                    <small>Devolución pendiente</small>
+                  {% elif r.devolucion == 'realizada' %}
+                    <small>Devolución realizada</small>
+                  {% endif %}
                 </td>
               </tr>
               {% endfor %}
@@ -209,44 +224,34 @@
               {{ form.categoria }}
               {% for e in form.categoria.errors %}<div class="campo__error">{{ e }}</div>{% endfor %}
             </div>
-            
+
+            <div class="campo">
+              <label for="{{ form.ubicacion.id_for_label }}">Lugar de encuentro</label>
+              {{ form.ubicacion }}
+              <small class="campo__ayuda">Obligatorio en actividades reservables.</small>
+              {% for e in form.ubicacion.errors %}<div class="campo__error">{{ e }}</div>{% endfor %}
+            </div>
+
             <div class="campo-fila">
               <div class="campo">
                 <label for="{{ form.modalidad.id_for_label }}">Tipo de actividad *</label>
                 {{ form.modalidad }}
                 {% for e in form.modalidad.errors %}<div class="campo__error">{{ e }}</div>{% endfor %}
               </div>
-              <div class="campo">
-                <label for="{{ form.fecha.id_for_label }}">Fecha</label>
-                {{ form.fecha }}
-                {% for e in form.fecha.errors %}<div class="campo__error">{{ e }}</div>{% endfor %}
-              </div>
+              
             </div>
 
             <div class="campo-fila">
-              <div class="campo">
-                <label for="{{ form.cupos.id_for_label }}">Cupos disponibles</label>
-                {{ form.cupos }}
-                <small class="campo__ayuda">Fecha y cupos son obligatorios si la actividad es reservable.</small>
-                {% for e in form.cupos.errors %}<div class="campo__error">{{ e }}</div>{% endfor %}
-              </div>
+              
               <div class="campo">
                 <label for="{{ form.precio.id_for_label }}">Precio por persona</label>
                 {{ form.precio }}
-                <small class="campo__ayuda">Déjalo vacío si el precio se confirma después.</small>
+                <small class="campo__ayuda">Obligatorio en actividades reservables (usa 0 si es gratuita). En las sin fines de lucro no puede tener precio.</small>
                 {% for e in form.precio.errors %}<div class="campo__error">{{ e }}</div>{% endfor %}
               </div>
             </div>
-
-            <div class="campo">
-              <label for="{{ form.imagen.id_for_label }}">Imagen de la actividad</label>
-              <label for="{{ form.imagen.id_for_label }}" class="zona-imagenes">
-                <strong id="zona-imagenes-texto">Seleccionar imagen</strong>
-                <small>JPG o PNG · máximo 2 MB</small>
-              </label>
-              {{ form.imagen }}
-              {% for e in form.imagen.errors %}<div class="campo__error">{{ e }}</div>{% endfor %}
-            </div>
+            {% include 'reutilizables/_salidas.html' %}
+            {% include 'reutilizables/_imagenes.html' %}
           </div>
 
           <div class="modal-footer modal-actividad__pie">

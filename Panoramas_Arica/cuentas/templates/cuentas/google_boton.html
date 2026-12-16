@@ -1,0 +1,21 @@
+{% if google_client_id %}
+<form id="form-google" method="post" action="{% url 'cuentas:google' %}">
+  {% csrf_token %}
+  <input type="hidden" name="credential" id="credential-google">
+</form>
+
+<div id="g_id_onload"
+     data-client_id="{{ google_client_id }}"
+     data-callback="alRecibirGoogle"
+     data-auto_prompt="false"></div>
+<div class="g_id_signin" data-type="standard" data-size="large"
+     data-theme="outline" data-text="continue_with" data-shape="pill" data-locale="es"></div>
+
+<script src="https://accounts.google.com/gsi/client" async defer></script>
+<script>
+  function alRecibirGoogle(respuesta) {
+    document.getElementById('credential-google').value = respuesta.credential;
+    document.getElementById('form-google').submit();
+  }
+</script>
+{% endif %}

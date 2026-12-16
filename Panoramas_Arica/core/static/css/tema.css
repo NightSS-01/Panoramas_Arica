@@ -458,3 +458,62 @@ body:has(.prov-login) {
 .modal-backdrop.show {
   background: rgba(0, 0, 0, 0.55);
 }
+
+/* ---------- Desplegables del buscador ---------- */
+@supports (appearance: base-select) {
+  .buscador select,
+  .buscador select::picker(select) {
+    appearance: base-select;
+  }
+
+  /* El selector cerrado */
+  .buscador select {
+    display: flex;
+    align-items: center;
+    cursor: pointer;
+  }
+
+  .buscador select::picker-icon {
+    margin-left: auto;
+    color: #8a847c;
+    transition: rotate 0.2s;
+  }
+
+  .buscador select:open::picker-icon {
+    rotate: 180deg;
+  }
+
+  /* La lista desplegada */
+  .buscador select::picker(select) {
+    margin-top: 0.6rem;
+    padding: 0.4rem;
+    border: 1px solid var(--tema-borde);
+    border-radius: 16px;
+    background: var(--tema-blanco);
+    box-shadow: 0 16px 40px rgba(0, 0, 0, 0.18);
+  }
+
+  /* Cada opción */
+  .buscador select option {
+    padding: 0.6rem 0.9rem;
+    border-radius: 10px;
+    font-size: 0.9rem;
+    font-weight: 500;
+    cursor: pointer;
+  }
+
+  .buscador select option::checkmark {
+    display: none;
+  }
+
+  .buscador select option:hover,
+  .buscador select option:focus {
+    background: #fff1ea;
+  }
+
+  .buscador select option:checked {
+    background: #fff1ea;
+    color: var(--tema-naranja);
+    font-weight: 700;
+  }
+}

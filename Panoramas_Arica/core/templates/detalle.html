@@ -4,7 +4,7 @@
 {% block titulo %}{{ actividad.titulo }} | Panoramas Arica{% endblock %}
 
 {% block contenido %}
-{% with d=actividad.primera_disponibilidad %}
+{% with d=actividad.proxima_disponibilidad %}
 <a href="{% url 'inicio' %}" class="detalle__volver">← Volver a los panoramas</a>
 
 <header class="detalle__cabecera">
@@ -21,9 +21,48 @@
   </div>
 </header>
 
-<section class="galeria">
-  <div class="galeria__principal" style="background-image: url('{{ actividad.imagen_url }}'); grid-column: 1 / -1; min-height: 420px;"></div>
+{% with fotos=actividad.imagenes.all %}
+<section class="gd">
+  {% if fotos %}
+    <div id="gd-carrusel" class="carousel slide gd__visor" data-bs-ride="false">
+      <div class="carousel-inner">
+        {% for foto in fotos %}
+          <div class="carousel-item {% if forloop.first %}active{% endif %}">
+            <img src="{{ foto.imagen.url }}" class="gd__img"
+                 alt="{{ actividad.titulo }} · imagen {{ forloop.counter }}">
+          </div>
+        {% endfor %}
+      </div>
+      {% if fotos|length > 1 %}
+        <button class="carousel-control-prev" type="button" data-bs-target="#gd-carrusel" data-bs-slide="prev">
+          <span class="carousel-control-prev-icon" aria-hidden="true"></span>
+          <span class="visually-hidden">Anterior</span>
+        </button>
+        <button class="carousel-control-next" type="button" data-bs-target="#gd-carrusel" data-bs-slide="next">
+          <span class="carousel-control-next-icon" aria-hidden="true"></span>
+          <span class="visually-hidden">Siguiente</span>
+        </button>
+      {% endif %}
+    </div>
+
+    {% if fotos|length > 1 %}
+      <div class="gd__minis">
+        {% for foto in fotos %}
+          <button type="button" class="gd__mini {% if forloop.first %}activa{% endif %}"
+                  data-bs-target="#gd-carrusel" data-bs-slide-to="{{ forloop.counter0 }}"
+                  aria-label="Ver imagen {{ forloop.counter }}">
+            <img src="{{ foto.imagen.url }}" alt="">
+          </button>
+        {% endfor %}
+      </div>
+    {% endif %}
+  {% else %}
+    <div class="gd__visor">
+      <img src="{{ actividad.imagen_url }}" class="gd__img" alt="{{ actividad.titulo }}">
+    </div>
+  {% endif %}
 </section>
+{% endwith %}
 
 <div class="row g-4">
   <div class="col-lg-8">
@@ -35,22 +74,34 @@
     <div class="panel">
       <p class="panel__titulo">Detalles de la actividad</p>
       <ul class="panel__lista">
-        {% if d %}
-        <li>
+        {% with futuras=actividad.disponibilidades_futuras %}
+        {% if futuras and actividad.modalidad != 'difusion' %}
+        <li class="panel__fechas-item">
           <span class="panel__icono"><i class="bi bi-calendar3"></i></span>
-          <div><small>Fecha</small><strong>{{ d.fecha|date:"j \d\e F \d\e Y" }}</strong></div>
+          <div class="fechas-caja">
+            <small>Fechas disponibles</small>
+            <div class="fechas">
+              {% for f in futuras %}
+              <div class="fechas__fila {% if f.cupos_disponibles == 0 %}fechas__fila--agotada{% endif %}">
+                <span class="fechas__cuando">
+                  <span class="fechas__dia">{{ f.fecha|date:"D j M Y" }}</span>
+                  {% if f.hora %}<span class="fechas__hora">{{ f.hora|time:"H:i" }} h</span>{% endif %}
+                </span>
+                <span class="fechas__cupos {% if f.cupos_disponibles == 0 %}fechas__cupos--agotado{% elif f.cupos_disponibles <= 3 %}fechas__cupos--pocos{% endif %}">
+                  {% if f.cupos_disponibles == 0 %}Agotado{% elif f.cupos_disponibles <= 3 %}¡Quedan {{ f.cupos_disponibles }}!{% else %}{{ f.cupos_disponibles }} cupos{% endif %}
+                </span>
+              </div>
+              {% endfor %}
+            </div>
+          </div>
         </li>
         {% endif %}
+        {% endwith %}
+
         {% if actividad.ubicacion %}
         <li>
           <span class="panel__icono"><i class="bi bi-geo-alt"></i></span>
           <div><small>Lugar</small><strong>{{ actividad.ubicacion }}</strong></div>
-        </li>
-        {% endif %}
-        {% if d and actividad.modalidad != 'difusion' %}
-        <li>
-          <span class="panel__icono"><i class="bi bi-people"></i></span>
-          <div><small>Disponibilidad</small><strong>{{ d.cupos }} cupos disponibles</strong></div>
         </li>
         {% endif %}
       </ul>
@@ -65,10 +116,27 @@
         <a href="{% url 'reservas:iniciar' actividad.pk %}" class="panel__boton">Reservar ahora →</a>
         <p class="panel__nota">Completa los datos de los asistentes para continuar.</p>
       {% else %}
-        <p class="panel__nota">Esta actividad no está disponible para reservar.</p>
+        <p class="panel__nota">
+        {% if actividad.modalidad == 'difusion' %}Esta actividad es solo de difusión y no se reserva en el sitio.
+        {% elif actividad.disponibilidades_futuras %}Se agotaron los cupos de todas las fechas.
+        {% else %}Esta actividad ya no tiene fechas disponibles.{% endif %}
+        </p>
       {% endif %}
     </div>
   </aside>
 </div>
 {% endwith %}
+{% endblock %}
+
+{% block scripts %}
+<script>
+  const carrusel = document.getElementById('gd-carrusel');
+  if (carrusel) {
+    carrusel.addEventListener('slid.bs.carousel', function (e) {
+      document.querySelectorAll('.gd__mini').forEach(function (m, i) {
+        m.classList.toggle('activa', i === e.to);
+      });
+    });
+  }
+</script>
 {% endblock %}

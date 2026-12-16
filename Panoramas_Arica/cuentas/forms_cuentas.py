@@ -3,7 +3,7 @@ from django.core.exceptions import ValidationError
 from django.contrib.auth.password_validation import validate_password
 from .models import Usuario, Rol, Proveedor, Consulta
 from django.db import transaction
-
+import re
 # funcion para reutilizar de clean_email
 # hace que no se repita el correo
 class EmailUnicoMixin:
@@ -25,8 +25,40 @@ class OrganizacionUnicaMixin:
             raise ValidationError('Ya existe un proveedor con esa organización.')
         return organizacion
 
+    
+PATRON_NOMBRE = re.compile(r"[^\W\d_]+(?:[ '’\-][^\W\d_]+)*")
 
-class RegistroForm(EmailUnicoMixin, forms.Form):
+
+class NombrePersonaMixin:
+    """Nombre y apellido: solo letras (con tildes y ñ), espacios, guiones y apóstrofes."""
+
+    def _limpiar_nombre(self, campo, etiqueta):
+        valor = ' '.join(self.cleaned_data[campo].split())
+        if len(valor) < 2 or not PATRON_NOMBRE.fullmatch(valor):
+            raise ValidationError(
+                f'{etiqueta} solo puede tener letras, espacios, guiones y apóstrofes.'
+            )
+        return valor
+
+    def clean_nombre(self):
+        return self._limpiar_nombre('nombre', 'El nombre')
+
+    def clean_apellido(self):
+        return self._limpiar_nombre('apellido', 'El apellido')
+
+    
+class TelefonoMixin:
+    def clean_telefono(self):
+        telefono = self.cleaned_data.get('telefono', '').strip()
+        if not telefono:
+            return ''
+        if not re.fullmatch(r'\+?[\d\s\-()]{8,20}', telefono):
+            raise ValidationError('Ingresa un teléfono válido, por ejemplo +56 9 1234 5678.')
+        if not 8 <= len(re.sub(r'\D', '', telefono)) <= 15:
+            raise ValidationError('El teléfono debe tener entre 8 y 15 dígitos.')
+        return telefono
+
+class RegistroForm(NombrePersonaMixin,EmailUnicoMixin, forms.Form):
     nombre = forms.CharField(
         label='Nombre',
         max_length=150,
@@ -107,9 +139,9 @@ class LoginProveedorForm(LoginForm):
 
 #Hera todo de login form
 class LoginAdministradorForm(LoginForm):
-    roles_permitidos = ('administrador')
+    roles_permitidos = ('administrador',)
 
-class CrearProveedorForm(EmailUnicoMixin, OrganizacionUnicaMixin, forms.Form):
+class CrearProveedorForm(NombrePersonaMixin,TelefonoMixin,EmailUnicoMixin, OrganizacionUnicaMixin, forms.Form):
     organizacion = forms.CharField(label='Organización', max_length=150)
     nombre = forms.CharField(label='Nombre del responsable', max_length=150)
     apellido = forms.CharField(label='Apellido del responsable', max_length=150)
@@ -138,7 +170,7 @@ class CrearProveedorForm(EmailUnicoMixin, OrganizacionUnicaMixin, forms.Form):
             )
 
 
-class EditarProveedorForm(forms.Form):
+class EditarProveedorForm(NombrePersonaMixin,TelefonoMixin,forms.Form):
     organizacion = forms.CharField(label='Organización', max_length=150)
     nombre = forms.CharField(label='Nombre del responsable', max_length=150)
     apellido = forms.CharField(label='Apellido del responsable', max_length=150)
