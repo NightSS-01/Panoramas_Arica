@@ -4,6 +4,18 @@
 {% block titulo %}{{ actividad.titulo }} | Panoramas Arica{% endblock %}
 
 {% block contenido %}
+{% if vista_previa %}
+<div class="vista-previa-banner">
+  <div>
+    <strong>Vista previa</strong>
+    <span>
+      Así verán esta actividad los usuarios.
+      {% if not actividad.publicada %}Aún no está publicada: nadie más puede verla.{% endif %}
+    </span>
+  </div>
+  <a href="{% url 'actividades:panel' %}" class="vista-previa-banner__volver">← Volver al panel</a>
+</div>
+{% endif %}
 {% with d=actividad.proxima_disponibilidad %}
 <a href="{% url 'inicio' %}" class="detalle__volver">← Volver a los panoramas</a>
 
@@ -112,10 +124,15 @@
         {% if actividad.precio %}<span class="detalle__moneda">CLP</span>{% endif %}
       </div>
 
-      {% if actividad.es_reservable %}
-        <a href="{% url 'reservas:iniciar' actividad.pk %}" class="panel__boton">Reservar ahora →</a>
-        <p class="panel__nota">Completa los datos de los asistentes para continuar.</p>
-      {% else %}
+        {% if actividad.es_reservable %}
+          {% if vista_previa %}
+            <span class="panel__boton panel__boton--inactivo">Reservar ahora →</span>
+            <p class="panel__nota">En la vista previa el botón no funciona.</p>
+          {% else %}
+            <a href="{% url 'reservas:iniciar' actividad.pk %}" class="panel__boton">Reservar ahora →</a>
+            <p class="panel__nota">Completa los datos de los asistentes para continuar.</p>
+          {% endif %}
+        {% else %}
         <p class="panel__nota">
         {% if actividad.modalidad == 'difusion' %}Esta actividad es solo de difusión y no se reserva en el sitio.
         {% elif actividad.disponibilidades_futuras %}Se agotaron los cupos de todas las fechas.

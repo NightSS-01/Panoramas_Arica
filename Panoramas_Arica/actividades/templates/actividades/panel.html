@@ -106,15 +106,7 @@
             </p>
           </div>
           <div class="fila-actividad__acciones">
-            <button type="button" class="btn-fila btn-ver-detalle"
-                    data-bs-toggle="modal" data-bs-target="#modal-detalle"
-                    data-titulo="{{ a.titulo }}"
-                    data-descripcion="{{ a.descripcion }}"
-                    data-modalidad="{{ a.get_modalidad_display }}"
-                    data-precio="{{ a.precio_texto }}"
-                    data-tiene-precio="{% if a.tiene_precio %}si{% else %}no{% endif %}"
-                    data-reservable="{% if a.es_reservable %}si{% else %}no{% endif %}"
-                    data-imagen="{{ a.imagen_url }}">Ver en detalle</button>
+            <a href="{% url 'actividades:vista_previa' a.pk %}" class="btn-fila btn-ver-detalle">Ver en detalle</a>
             <a href="{% url 'actividades:editar' a.pk %}" class="btn-fila">Editar</a>
             <form method="post" action="{% url 'actividades:alternar' a.pk %}">
               {% csrf_token %}
@@ -308,40 +300,6 @@
       </div>
     </div>
   </div>
-
-  <div class="modal fade" id="modal-detalle" tabindex="-1"
-       aria-labelledby="modal-detalle-titulo" aria-hidden="true">
-    <div class="modal-dialog modal-dialog-centered modal-dialog-scrollable">
-      <div class="modal-content modal-actividad">
-        <div class="modal-header modal-actividad__cabecera">
-          <div>
-            <small class="panel-etiqueta">ASÍ LA VERÁN LOS USUARIOS</small>
-            <h2 class="modal-actividad__titulo" id="modal-detalle-titulo">Vista previa de la publicación</h2>
-          </div>
-          <button type="button" class="modal-actividad__cerrar"
-                  data-bs-dismiss="modal" aria-label="Cerrar">&times;</button>
-        </div>
-
-        <div class="modal-body modal-actividad__cuerpo">
-          <article class="vista-previa">
-            <img id="detalle-imagen" class="vista-previa__imagen" src="" alt="">
-            <div class="vista-previa__cuerpo">
-              <span id="detalle-modalidad" class="etiqueta-modalidad"></span>
-              <h3 id="detalle-titulo" class="vista-previa__titulo"></h3>
-              <p id="detalle-descripcion" class="vista-previa__descripcion"></p>
-              <div class="vista-previa__pie">
-                <div>
-                  <small id="detalle-desde" class="vista-previa__desde">Desde</small>
-                  <div id="detalle-precio" class="vista-previa__precio"></div>
-                </div>
-                <button type="button" id="detalle-reservar" class="btn-panel btn-panel--acento">Reservar</button>
-              </div>
-            </div>
-          </article>
-        </div>
-      </div>
-    </div>
-  </div>
   
   <div class="modal fade" id="modal-eliminar" tabindex="-1"
        aria-labelledby="modal-eliminar-titulo" aria-hidden="true">
@@ -374,27 +332,6 @@
 
 {% block scripts %}
 <script>
-  // Vista previa de la publicación (un solo modal para todas las actividades)
-  const modalDetalle = document.getElementById('modal-detalle');
-
-  modalDetalle.addEventListener('show.bs.modal', function (evento) {
-    const boton = evento.relatedTarget;
-    const imagen = document.getElementById('detalle-imagen');
-
-    if (boton.dataset.imagen) {
-      imagen.src = boton.dataset.imagen;
-    } else {
-      imagen.removeAttribute('src');
-    }
-    imagen.alt = boton.dataset.titulo;
-    document.getElementById('detalle-modalidad').textContent = boton.dataset.modalidad.toUpperCase();
-    document.getElementById('detalle-titulo').textContent = boton.dataset.titulo;
-    document.getElementById('detalle-descripcion').textContent = boton.dataset.descripcion;
-    document.getElementById('detalle-precio').textContent = boton.dataset.precio;
-    document.getElementById('detalle-desde').hidden = boton.dataset.tienePrecio !== 'si';
-    document.getElementById('detalle-reservar').hidden = boton.dataset.reservable !== 'si';
-  });
-
   // Muestra el nombre del archivo elegido en la zona punteada
   const inputImagen = document.getElementById('{{ form.imagen.id_for_label }}');
   inputImagen.addEventListener('change', function () {

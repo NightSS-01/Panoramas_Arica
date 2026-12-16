@@ -1,12 +1,16 @@
 {% extends 'base.html' %}
-
+{% load static %}
 {% block titulo %}Resultado de tu reserva | Panoramas Arica{% endblock %}
-
 {% block contenido %}
+<link rel="stylesheet" href="{% static 'css/reservar.css' %}">
 <div class="row justify-content-center mt-3">
   <div class="col-lg-6">
-    <div class="card shadow-sm border-0 rounded-4">
+    <div class="card shadow-sm border-0 rounded-4 resultado-card">
       <div class="card-body p-4">
+        <div class="resultado-cab">
+          <div class="resultado-icono {% if reserva.exitosa %}resultado-icono--ok{% elif reserva.estado == 'sin_cupos' or reserva.estado == 'pendiente' %}resultado-icono--aviso{% else %}resultado-icono--error{% endif %}">
+            <i class="bi {% if reserva.exitosa %}bi-check-lg{% elif reserva.estado == 'pendiente' %}bi-hourglass-split{% elif reserva.estado == 'sin_cupos' %}bi-exclamation-lg{% else %}bi-x-lg{% endif %}"></i>
+          </div>
         {% if reserva.exitosa %}
           <h1 class="h3">¡Reserva confirmada!</h1>
           <p class="text-muted">Guarda estos datos como comprobante.</p>
@@ -26,23 +30,31 @@
           <h1 class="h3">No pudimos completar el pago</h1>
           <p class="text-muted">No se realizó ningún cobro. Puedes intentarlo nuevamente.</p>
         {% endif %}
-
-        <ul class="list-unstyled mt-4 mb-4">
-          <li><strong>Actividad:</strong> {{ reserva.actividad_titulo }}</li>
-          <li><strong>Fecha:</strong> {{ reserva.fecha|date:"j \d\e F \d\e Y" }}</li>
-          <li><strong>Personas:</strong> {{ reserva.cantidad }}</li>
-          <li><strong>Total:</strong> {{ reserva.monto_texto }}</li>
-          <li><strong>N.º de orden:</strong> {{ reserva.buy_order }}</li>
+        </div>
+        <dl class="resultado-datos">
+          <div><dt>Actividad</dt><dd>{{ reserva.actividad_titulo }}</dd></div>
+          <div><dt>Fecha</dt><dd>{{ reserva.fecha|date:"j \d\e F \d\e Y" }}</dd></div>
+          <div><dt>Personas</dt><dd>{{ reserva.cantidad }}</dd></div>
+          <div><dt>Total</dt><dd>{{ reserva.monto_texto }}</dd></div>
+          <div><dt>N.º de orden</dt><dd class="resultado-orden">{{ reserva.buy_order }}</dd></div>
           {% if reserva.codigo_autorizacion %}
-            <li><strong>Código de autorización:</strong> {{ reserva.codigo_autorizacion }}</li>
+            <div><dt>Código de autorización</dt><dd class="resultado-orden">{{ reserva.codigo_autorizacion }}</dd></div>
           {% endif %}
-          <li><strong>Estado:</strong> {{ reserva.get_estado_display }}</li>
-        </ul>
+          <div>
+            <dt>Estado</dt>
+            <dd><span class="resultado-estado resultado-estado--{{ reserva.estado }}">{{ reserva.get_estado_display }}</span></dd>
+          </div>
+        </dl>
 
-        {% if not reserva.exitosa and reserva.actividad_id %}
-          <a href="{% url 'reservas:iniciar' reserva.actividad_id %}" class="btn btn-pill btn-outline-pill">Intentar de nuevo</a>
-        {% endif %}
-        <a href="{% url 'inicio' %}" class="btn btn-pill btn-accent">Volver al inicio</a>
+        <div class="resultado-acciones">
+          {% if not reserva.exitosa and reserva.actividad_id %}
+            <a href="{% url 'reservas:iniciar' reserva.actividad_id %}" class="btn btn-pill btn-outline-pill">Intentar de nuevo</a>
+          {% endif %}
+          {% if reserva.exitosa %}
+            <a href="{% url 'reservas:mis_reservas' %}" class="btn btn-pill btn-outline-pill">Ver mis reservas</a>
+          {% endif %}
+          <a href="{% url 'inicio' %}" class="btn btn-pill btn-accent">Volver al inicio</a>
+        </div>
       </div>
     </div>
   </div>

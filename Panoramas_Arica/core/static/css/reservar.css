@@ -72,3 +72,75 @@ main .card.reserva-card {
 .asistente-tab.activa.con-error { background: #dc3545; color: #fff; }
 
 .asistentes-nav { display: flex; justify-content: space-between; align-items: center; margin-bottom: 1.25rem; }
+
+/* ---------- Resultado de la reserva ---------- */
+main .card.resultado-card {
+  box-shadow: 0 0 0 1px #cfc9bf, 0 12px 32px rgba(0, 0, 0, 0.08) !important;
+}
+
+.resultado-cab { text-align: center; }
+
+.resultado-icono {
+  display: grid;
+  place-items: center;
+  width: 64px;
+  height: 64px;
+  margin: 0 auto 1rem;
+  border-radius: 50%;
+  font-size: 1.8rem;
+}
+
+.resultado-icono--ok    { background: #E7F6EC; color: #1B7A3E; }
+.resultado-icono--aviso { background: #FFF4DE; color: #A86400; }
+.resultado-icono--error { background: #FDE8E8; color: #B42318; }
+
+/* Comprobante */
+.resultado-datos {
+  margin: 1.5rem 0;
+  padding: 0.25rem 1.1rem;
+  border: 1.5px solid #bdb7ac;
+  border-radius: 14px;
+  background: #faf9f7;
+}
+
+.resultado-datos > div {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 1rem;
+  padding: 0.75rem 0;
+  border-bottom: 1px dashed #d9d4ca;
+}
+
+.resultado-datos > div:last-child { border-bottom: none; }
+
+.resultado-datos dt { font-size: 0.9rem; font-weight: 500; color: #6b6b6b; }
+.resultado-datos dd { margin: 0; font-weight: 700; text-align: right; overflow-wrap: anywhere; }
+
+.resultado-orden {
+  font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  font-size: 0.85rem;
+}
+
+/* Estado */
+.resultado-estado {
+  display: inline-block;
+  padding: 0.2rem 0.75rem;
+  border-radius: 999px;
+  font-size: 0.8rem;
+  font-weight: 700;
+  background: #EEE;
+  color: #555;
+}
+
+.resultado-estado--confirmada { background: #E7F6EC; color: #1B7A3E; }
+.resultado-estado--pendiente  { background: #FFF4DE; color: #A86400; }
+.resultado-estado--sin_cupos,
+.resultado-estado--rechazada  { background: #FDE8E8; color: #B42318; }
+
+.resultado-acciones {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.6rem;
+  justify-content: center;
+}
