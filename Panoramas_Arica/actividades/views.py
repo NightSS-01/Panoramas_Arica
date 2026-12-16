@@ -97,7 +97,7 @@ def editar_actividad(request, pk):
         form = ActividadForm(request.POST, request.FILES, instance=actividad)
         formset = DisponibilidadFormSet(request.POST, instance=actividad)
         imagenes = ImagenFormSet(request.POST, request.FILES, instance=actividad)
-        if _validar(form, formset):
+        if _validar(form, formset, imagenes):
             with transaction.atomic():
                 form.guardar(request.user)
                 if _es_difusion(form):
@@ -156,3 +156,10 @@ def eliminar_actividad(request, pk):
         actividad.delete()
         messages.success(request, f'Actividad «{titulo}» eliminada.')
     return redirect('actividades:panel')
+
+@proveedor_requerido
+def vista_previa(request, pk):
+    from reservas.views import liberar_vencidas  # import local, evita importaciones circulares
+    liberar_vencidas()
+    actividad = get_object_or_404(request.user.actividades, pk=pk)
+    return render(request, 'detalle.html', {'actividad': actividad, 'vista_previa': True})

@@ -75,6 +75,8 @@
 .detalle__texto {
   color: #6b665f;
   line-height: 1.8;
+  overflow-wrap: anywhere;
+  word-break: break-word;
 }
 
 .detalle__linea {
@@ -235,3 +237,42 @@
 
 .fechas__fila--agotada .fechas__dia,
 .fechas__fila--agotada .fechas__hora { opacity: 0.55; }
+
+/* Franja de vista previa (proveedor) */
+.vista-previa-banner {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  align-items: center;
+  gap: 1rem;
+  margin-bottom: 1.5rem;
+  padding: 0.9rem 1.25rem;
+  border: 1.5px solid var(--tema-naranja);
+  border-radius: 14px;
+  background: var(--tema-naranja-suave);
+}
+
+.vista-previa-banner strong {
+  display: block;
+  color: var(--tema-naranja);
+  font-size: 0.75rem;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+}
+
+.vista-previa-banner span { font-size: 0.9rem; color: #4a4540; }
+
+.vista-previa-banner__volver {
+  color: var(--tema-naranja);
+  font-weight: 600;
+  text-decoration: none;
+  white-space: nowrap;
+}
+
+.panel__boton--inactivo {
+  display: block;
+  text-align: center;
+  opacity: 0.55;
+  cursor: not-allowed;
+  pointer-events: none;
+}
