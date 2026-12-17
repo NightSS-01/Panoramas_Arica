@@ -41,6 +41,11 @@ class Actividad(models.Model):
     ubicacion = models.CharField(max_length=150, blank=True)
     imagen = models.ImageField(upload_to='actividades/', blank=True)
     precio = models.PositiveIntegerField(null=True, blank=True)
+    correo = models.EmailField(blank=True)
+    telefono = models.CharField(max_length=20, blank=True)
+    sitio_web = models.URLField(blank=True)
+    facebook = models.URLField(blank=True)
+    instagram = models.URLField(blank=True)
     publicada = models.BooleanField(default=True)
     creada_en = models.DateTimeField(auto_now_add=True)
 

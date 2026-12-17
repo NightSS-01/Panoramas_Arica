@@ -69,6 +69,9 @@ def panel_admin(request):
         'actividades_publicadas': Actividad.objects.filter(publicada=True).count(),
         'total_pendientes': pendientes.count(),
         'pendientes_recientes': pendientes.select_related('autor')[:3],
+        'total_reservas': Reserva.objects.filter(estado=Reserva.Estado.CONFIRMADA).count(),
+        'devoluciones_pendientes': Reserva.objects.filter(devolucion=Reserva.Devolucion.PENDIENTE).count(),
+        'reservas_recientes': Reserva.objects.select_related('usuario')[:5],
     }
     return render(request, 'panel_administrador/resumen.html', contexto)
 
@@ -119,8 +122,11 @@ def panel_proveedor_detalle(request, pk):
         Proveedor.objects.select_related('usuario', 'creado_por'), pk=pk
     )
     actividades = proveedor.usuario.actividades.prefetch_related('disponibilidades')
+    reservas = Reserva.objects.filter(
+        actividad__proveedor=proveedor.usuario
+    ).select_related('usuario')
     return render(request, 'panel_administrador/proveedores_detalles.html',
-                  {'proveedor': proveedor, 'actividades': actividades})
+                  {'proveedor': proveedor, 'actividades': actividades, 'reservas': reservas})
 
 @login_required
 @require_POST

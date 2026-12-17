@@ -517,3 +517,108 @@ body:has(.prov-login) {
     font-weight: 700;
   }
 }
+
+
+/* ---------- Menú del usuario ---------- */
+.app-navbar .navbar-nav .usuario-boton {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.5rem;
+  padding: 0.3rem 0.9rem 0.3rem 0.35rem;
+  border: 1.5px solid var(--tema-negro);
+  border-radius: 999px;
+  color: var(--tema-negro);
+}
+
+.app-navbar .navbar-nav .usuario-boton:hover,
+.app-navbar .navbar-nav .usuario-boton.show {
+  background: var(--tema-negro);
+  color: var(--tema-blanco);
+}
+
+.usuario-inicial {
+  display: inline-grid;
+  place-items: center;
+  width: 28px;
+  height: 28px;
+  border-radius: 50%;
+  background: var(--tema-naranja);
+  color: var(--tema-blanco);
+  font-weight: 700;
+}
+
+.usuario-menu {
+  margin-top: 0.5rem;
+  padding: 0.4rem;
+  border: 1px solid var(--tema-borde);
+  border-radius: 14px;
+  box-shadow: 0 14px 30px rgba(0, 0, 0, 0.12);
+}
+
+.usuario-menu .dropdown-item {
+  border-radius: 10px;
+  font-weight: 500;
+}
+
+.usuario-menu .dropdown-item:hover,
+.usuario-menu .dropdown-item:focus,
+.usuario-menu .dropdown-item:active {
+  background: var(--tema-naranja-suave);
+  color: var(--tema-naranja-oscuro);
+}
+
+/* ---------- Botón Mis reservas ---------- */
+.app-navbar .navbar-nav .reservas-boton {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.45rem;
+  padding: 0.45rem 1rem;
+  border-radius: 999px;
+  background: var(--tema-naranja-suave);
+  color: var(--tema-naranja-oscuro);
+  font-weight: 600;
+}
+
+.app-navbar .navbar-nav .reservas-boton:hover,
+.app-navbar .navbar-nav .reservas-boton--activo {
+  background: var(--tema-naranja);
+  color: var(--tema-blanco);
+}
+
+
+/* ---------- Botón volver ---------- */
+.boton-volver {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.55rem;
+  margin-bottom: 1.5rem;
+  padding: 0.3rem 1rem 0.3rem 0.35rem;
+  border: 1.5px solid var(--tema-borde);
+  border-radius: 999px;
+  background: var(--tema-blanco);
+  color: var(--tema-negro);
+  font-size: 0.9rem;
+  font-weight: 600;
+  text-decoration: none;
+  transition: border-color 0.2s ease, color 0.2s ease;
+}
+
+.boton-volver__flecha {
+  display: inline-grid;
+  place-items: center;
+  width: 28px;
+  height: 28px;
+  border-radius: 50%;
+  background: var(--tema-naranja);
+  color: var(--tema-blanco);
+  transition: transform 0.2s ease;
+}
+
+.boton-volver:hover {
+  border-color: var(--tema-naranja);
+  color: var(--tema-naranja);
+}
+
+.boton-volver:hover .boton-volver__flecha {
+  transform: translateX(-3px);
+}

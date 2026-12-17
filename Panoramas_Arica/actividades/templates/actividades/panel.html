@@ -20,7 +20,7 @@
       <button type="button" class="btn-panel btn-panel--claro"
         data-bs-toggle="modal" data-bs-target="#modal-soporte">Solicitar soporte</button>
       <button type="button" class="btn-panel btn-panel--acento"
-        data-bs-toggle="modal" data-bs-target="#modal-crear-actividad">+ Crear actividad</button>
+        data-bs-toggle="modal" data-bs-target="#modal-crear-actividad">Crear actividad</button>
     </div>
   </section>
 
@@ -110,7 +110,7 @@
             <a href="{% url 'actividades:editar' a.pk %}" class="btn-fila">Editar</a>
             <form method="post" action="{% url 'actividades:alternar' a.pk %}">
               {% csrf_token %}
-              <button type="submit" class="btn-fila btn-fila--gris">
+              <button type="submit" class="btn-fila">
                 {% if a.publicada %}Ocultar{% else %}Publicar{% endif %}
               </button>
               <button type="button" class="btn-fila btn-fila--peligro"
@@ -134,46 +134,41 @@
         </div>
 
         <div class="tabla-scroll">
-          <table class="tabla-reservas">
+          <table class="tabla-reservas tabla-reservas--compacta">
             <thead>
-              <tr>
-                <th>Reserva</th>
-                <th>Cliente</th>
-                <th>Actividad</th>
-                <th>Fecha</th>
-                <th>Personas</th>
-                <th>Total</th>
-                <th>Pago</th>
-                <th></th>
-              </tr>
+              <tr><th>Cliente</th><th>Actividad</th><th>Total</th><th>Pago</th><th></th></tr>
             </thead>
             <tbody>
               {% for r in reservas %}
               <tr>
-                <td class="tabla-reservas__codigo">{{ r.buy_order }}</td>
-                <td class="tabla-reservas__cliente">{{ r.usuario.get_full_name|default:r.usuario.email }}</td>
-                <td class="tabla-reservas__suave">{{ r.actividad_titulo }}</td>
-                <td class="tabla-reservas__suave">{{ r.fecha|date:"j M Y" }}</td>
-                <td class="tabla-reservas__suave">{{ r.cantidad }}</td>
+                <td class="tabla-reservas__cliente">
+                  {{ r.usuario.get_full_name|default:r.usuario.email }}
+                  <small class="tabla-reservas__codigo">PA-{{ r.pk|stringformat:"04d" }}</small>
+                </td>
+                <td>
+                  {{ r.actividad_titulo }}
+                  <small>{{ r.fecha|date:"j M Y" }} · {{ r.cantidad }} persona{{ r.cantidad|pluralize }}</small>
+                </td>
                 <td class="tabla-reservas__total">{{ r.monto_texto }}</td>
                 <td>
                   <span class="pago {% if r.exitosa %}pago--pagado{% elif r.estado == 'pendiente' %}pago--pendiente{% elif r.estado == 'sin_cupos' %}pago--alerta{% else %}pago--fallido{% endif %}">{{ r.get_estado_display }}</span>
+                  {% if r.devolucion %}<small>{{ r.get_devolucion_display }}</small>{% endif %}
                 </td>
                 <td>
                   {% if r.estado == 'confirmada' %}
-                  <a href="{% url 'reservas:asistentes_proveedor' r.pk %}" class="btn-panel">Ver asistentes ({{ r.asistentes.all|length }})</a>
-                    <form method="post" action="{% url 'reservas:cancelar_proveedor' r.pk %}"
-                          onsubmit="return confirm('¿Cancelar esta reserva? El cliente recibirá una devolución total.');">
-                      {% csrf_token %}
-                      <button type="submit" class="btn-panel">Cancelar</button>
-                    </form>
-                  {% elif r.devolucion == 'pendiente' %}
-                    <small>Devolución pendiente</small>
-                  {% elif r.devolucion == 'realizada' %}
-                    <small>Devolución realizada</small>
+                    <div class="tabla-reservas__acciones">
+                      <a href="{% url 'reservas:asistentes_proveedor' r.pk %}" class="btn-fila">Asistentes ({{ r.asistentes.all|length }})</a>
+                      <form method="post" action="{% url 'reservas:cancelar_proveedor' r.pk %}"
+                            onsubmit="return confirm('¿Cancelar esta reserva? El cliente recibirá una devolución total.');">
+                        {% csrf_token %}
+                        <button type="submit" class="btn-fila btn-fila--peligro">Cancelar</button>
+                      </form>
+                    </div>
                   {% endif %}
                 </td>
               </tr>
+              {% empty %}
+              <tr><td colspan="5">Aún no tienes reservas.</td></tr>
               {% endfor %}
             </tbody>
           </table>
@@ -242,6 +237,7 @@
                 {% for e in form.precio.errors %}<div class="campo__error">{{ e }}</div>{% endfor %}
               </div>
             </div>
+            {% include 'reutilizables/_contacto.html' %}
             {% include 'reutilizables/_salidas.html' %}
             {% include 'reutilizables/_imagenes.html' %}
           </div>

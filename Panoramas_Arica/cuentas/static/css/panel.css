@@ -65,3 +65,52 @@
   .panel-layout { flex-direction: column; }
   .panel-lateral { width: 100%; height: auto; position: static; }
 }
+
+/* ---------- Menú compacto en celular y tablet ---------- */
+@media (max-width: 991px) {
+  .panel-layout { min-height: 0; }
+
+  .panel-lateral {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    grid-template-areas: "marca salir" "menu menu";
+    align-items: center;
+    gap: 10px;
+    padding: 10px 12px;
+    position: sticky;
+    top: 0;
+    z-index: 1020;
+  }
+  .panel-marca { grid-area: marca; padding: 0; }
+  .panel-logo { width: 36px; height: 36px; font-size: 17px; }
+
+  .panel-tarjeta-usuario { grid-area: salir; margin: 0; padding: 0; border: 0; }
+  .panel-tarjeta-usuario > strong,
+  .panel-tarjeta-usuario > small { display: none; }
+  .panel-salir { margin: 0; }
+
+  .panel-menu {
+    grid-area: menu;
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: 6px;
+  }
+  .panel-enlace {
+    position: relative;
+    flex-direction: column;
+    justify-content: center;
+    gap: 2px;
+    padding: 8px 2px;
+    font-size: 12px;
+  }
+  .panel-contador {
+    position: absolute;
+    top: 2px;
+    right: 4px;
+    margin: 0;
+    font-size: 10px;
+  }
+
+  .panel-encabezado { padding: 10px 16px; }
+  .panel-perfil { display: none; }
+}

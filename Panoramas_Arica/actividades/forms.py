@@ -3,6 +3,8 @@ from django.db import transaction
 from django.utils import timezone
 from reservas.models import Reserva
 from .models import Actividad, Disponibilidad, ImagenActividad, MAX_IMAGENES
+from urllib.parse import urlsplit
+from cuentas.forms_cuentas import TelefonoMixin
 
 MAX_CUPOS_POR_SALIDA = 500
 MAX_PRECIO = 500000
@@ -11,11 +13,11 @@ LARGO_MIN_DESCRIPCION = 30
 MIN_ANCHO_IMAGEN = 1200
 MIN_ALTO_IMAGEN = 675
 
-class ActividadForm(forms.ModelForm):
+class ActividadForm(TelefonoMixin,forms.ModelForm):
 
     class Meta:
         model = Actividad
-        fields = ['titulo', 'descripcion', 'categoria', 'modalidad', 'ubicacion', 'precio']
+        fields = ['titulo', 'descripcion', 'categoria', 'modalidad', 'ubicacion', 'precio','correo', 'telefono', 'sitio_web', 'facebook', 'instagram']
         widgets = {
             'titulo': forms.TextInput(attrs={'placeholder': 'Ej. Ruta fotográfica por el humedal'}),
             'descripcion': forms.Textarea(attrs={
@@ -24,8 +26,25 @@ class ActividadForm(forms.ModelForm):
             }),
             'ubicacion': forms.TextInput(attrs={'placeholder': 'Ej. Muelle de pescadores, Arica'}),
             'precio': forms.NumberInput(attrs={'placeholder': '$ CLP', 'min': 0, 'max': MAX_PRECIO}),
+            'correo': forms.EmailInput(attrs={'placeholder': 'contacto@tuempresa.cl'}),
+            'telefono': forms.TextInput(attrs={'placeholder': '+56 9 1234 5678'}),
+            'sitio_web': forms.TextInput(attrs={'placeholder': 'www.tuempresa.cl'}),
+            'facebook': forms.TextInput(attrs={'placeholder': 'facebook.com/tuempresa'}),
+            'instagram': forms.TextInput(attrs={'placeholder': 'instagram.com/tuempresa'}),
         }
+    def _validar_red(self, campo, dominio):
+        url = self.cleaned_data.get(campo, '')
+        if url:
+            host = urlsplit(url).hostname or ''
+            if host != dominio and not host.endswith('.' + dominio):
+                raise forms.ValidationError(f'Ingresa un enlace de {dominio}.')
+        return url
 
+    def clean_facebook(self):
+        return self._validar_red('facebook', 'facebook.com')
+
+    def clean_instagram(self):
+        return self._validar_red('instagram', 'instagram.com')
     def __init__(self, *args, **kwargs):
         super().__init__(*args, **kwargs)
         for campo in self.fields.values():

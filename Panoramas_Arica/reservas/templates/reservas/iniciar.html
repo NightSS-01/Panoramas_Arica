@@ -4,7 +4,7 @@
 
 {% block contenido %}
 <link rel="stylesheet" href="{% static 'css/reservar.css' %}">
-<a href="{% url 'detalle' actividad.pk %}" class="detalle__volver">← Volver al detalle</a>
+<a href="{% url 'detalle' actividad.pk %}" class="boton-volver"><span class="boton-volver__flecha">🢀</span>Volver al detalle</a>
 
 <div class="row justify-content-center mt-3">
   <div class="col-lg-8">
