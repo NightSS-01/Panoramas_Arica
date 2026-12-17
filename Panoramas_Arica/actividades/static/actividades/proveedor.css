@@ -722,3 +722,160 @@ a.btn-fila {
 .img-slot__texto { color: #8a8a8a; font-size: 0.85rem; }
 
 .img-slot__quitar { font-size: 0.8rem; margin-top: 0.3rem; }
+
+
+/* ---------- Actividades como tarjetas ---------- */
+.lista-card .fila-actividad {
+  margin: 1rem;
+  border: 1px solid #e6e6e6;
+  border-left: 5px solid #ee4d07;
+  border-radius: 16px;
+  transition: box-shadow 0.2s ease;
+}
+
+.lista-card .fila-actividad:hover {
+  box-shadow: 0 10px 24px rgba(0, 0, 0, 0.1);
+}
+
+.lista-card .fila-actividad:has(.estado--oculta) {
+  border-left-color: #9a9a9a;
+  background: #f6f6f6;
+}
+
+/* ---------- Reservas compactas ---------- */
+.tabla-reservas.tabla-reservas--compacta { min-width: 0; }
+
+.tabla-reservas--compacta th,
+.tabla-reservas--compacta td {
+  padding: 0.75rem;
+  font-size: 0.85rem;
+  vertical-align: middle;
+}
+
+.tabla-reservas--compacta small {
+  display: block;
+  color: #6b6b6b;
+  font-weight: 500;
+}
+
+.tabla-reservas__cliente { overflow-wrap: anywhere; }
+
+.tabla-reservas__acciones {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.4rem;
+}
+
+.tabla-reservas__acciones form { margin: 0; }
+
+/* En celular cada reserva se ve como una tarjeta */
+@media (max-width: 768px) {
+  .tabla-reservas--compacta thead { display: none; }
+  .tabla-reservas--compacta tr {
+    display: block;
+    margin: 0.75rem;
+    border: 1px solid #e6e6e6;
+    border-radius: 14px;
+  }
+  .tabla-reservas--compacta td {
+    display: block;
+    border: 0;
+    padding: 0.35rem 0.75rem;
+  }
+}
+.tabla-reservas__acciones .btn-fila--peligro,
+.fila-actividad__acciones .btn-fila--peligro {
+  transition: background 0.2s ease, color 0.2s ease, transform 0.2s ease, box-shadow 0.2s ease;
+}
+
+.tabla-reservas__acciones .btn-fila--peligro:hover,
+.tabla-reservas__acciones .btn-fila--peligro:focus-visible,
+.fila-actividad__acciones .btn-fila--peligro:hover,
+.fila-actividad__acciones .btn-fila--peligro:focus-visible {
+  background: #b42318;
+  border-color: #b42318;
+  color: #fff;
+  transform: translateY(-2px);
+  box-shadow: 0 6px 14px rgba(180, 35, 24, 0.3);
+}
+
+.tabla-reservas--compacta tbody td { border-bottom: 2px solid #e6e6e6; }
+.tabla-reservas--compacta tbody tr:nth-child(even) td { background: #f7f7f7; }
+.tabla-reservas--compacta tbody tr:hover td { background: #fff1e8; }
+
+.tabla-reservas--compacta tbody td:first-child { box-shadow: inset 5px 0 0 #9a9a9a; }
+.tabla-reservas--compacta tbody tr:has(.pago--pagado) td:first-child { box-shadow: inset 5px 0 0 #047857; }
+.tabla-reservas--compacta tbody tr:has(.pago--pendiente) td:first-child { box-shadow: inset 5px 0 0 #e59f00; }
+
+.lista-card .fila-actividad:has(.estado--publicada) {
+  border-color: #ffc7a8;
+  border-left-color: #ee4d07;
+  background: linear-gradient(90deg, #fff1e8 0%, #fff 55%);
+  box-shadow: 0 6px 18px rgba(238, 77, 7, 0.14);
+  transition: transform 0.2s ease, box-shadow 0.2s ease;
+}
+
+.lista-card .fila-actividad:has(.estado--publicada):hover {
+  transform: translateY(-3px);
+  box-shadow: 0 14px 28px rgba(238, 77, 7, 0.24);
+}
+
+.fila-actividad:has(.estado--oculta) .fila-actividad__imagen {
+  filter: grayscale(1);
+  opacity: 0.6;
+}
+
+/* ---------- Tarjetas de resumen destacadas ---------- */
+.panel-resumen .tarjeta-resumen {
+  border: 1px solid #ffc7a8;
+  border-top: 5px solid #ee4d07;
+  background: linear-gradient(160deg, #fff1e8 0%, #fff 60%);
+  box-shadow: 0 8px 20px rgba(238, 77, 7, 0.14);
+  transition: transform 0.2s ease, box-shadow 0.2s ease;
+}
+
+.panel-resumen .tarjeta-resumen:hover {
+  transform: translateY(-4px);
+  box-shadow: 0 16px 30px rgba(238, 77, 7, 0.24);
+}
+
+.panel-resumen .tarjeta-resumen__valor {
+  color: #c93d00;
+  font-size: 2.3rem;
+}
+
+/* La de ingresos va en verde */
+.panel-resumen .tarjeta-resumen:has(.punto--verde) {
+  border-color: #b7e4cc;
+  border-top-color: #047857;
+  background: linear-gradient(160deg, #e3f6ec 0%, #fff 60%);
+  box-shadow: 0 8px 20px rgba(4, 120, 87, 0.14);
+}
+
+.panel-resumen .tarjeta-resumen:has(.punto--verde) .tarjeta-resumen__valor {
+  color: #047857;
+}
+
+/* ---------- Actividades en celular ---------- */
+.fila-actividad__etiquetas { flex-wrap: wrap; }
+.fila-actividad__titulo,
+.fila-actividad__datos { overflow-wrap: anywhere; }
+
+@media (max-width: 576px) {
+  .lista-card .fila-actividad {
+    display: grid;
+    grid-template-columns: 80px minmax(0, 1fr);
+    gap: 0.75rem;
+    margin: 0.75rem;
+    padding: 1rem;
+  }
+  .fila-actividad__imagen { width: 80px; height: 80px; }
+  .fila-actividad__acciones {
+    grid-column: 1 / -1;
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    width: 100%;
+  }
+  .fila-actividad__acciones form { display: contents; }
+  .fila-actividad__acciones .btn-fila { justify-content: center; width: 100%; }
+}

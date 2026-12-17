@@ -3,7 +3,7 @@
 {% block titulo %}Editar actividad{% endblock %}
 
 {% block contenido %}
-  <a href="{% url 'actividades:panel' %}" class="volver-enlace">← Volver al panel</a>
+  <a href="{% url 'actividades:panel' %}" class="boton-volver"><span class="boton-volver__flecha">🢀</span> Volver al panel</a>
 
   <section class="form-pagina">
     <small class="panel-etiqueta">EDITAR PUBLICACIÓN</small>
@@ -53,6 +53,7 @@
           {% for e in form.precio.errors %}<div class="campo__error">{{ e }}</div>{% endfor %}
         </div>
       </div>
+      {% include 'reutilizables/_contacto.html' %}
       {% include 'reutilizables/_salidas.html' %}
       {% include 'reutilizables/_imagenes.html' %}
       <div class="form-pagina__pie">

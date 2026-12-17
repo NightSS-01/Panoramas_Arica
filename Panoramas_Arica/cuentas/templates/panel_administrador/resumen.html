@@ -28,8 +28,8 @@
   <div class="col-sm-6 col-xl-3">
     <div class="tarjeta-dato">
       <span>Reservas</span>
-      <strong>—</strong>
-      <small>Disponible con el módulo de reservas</small>
+      <strong>{{ total_reservas }}</strong>
+      <small>confirmadas · {{ devoluciones_pendientes }} por devolver</small>
     </div>
   </div>
   <div class="col-sm-6 col-xl-3">
@@ -45,7 +45,22 @@
   <div class="col-lg-8">
     <div class="panel-tarjeta p-4">
       <h5>Últimas reservas</h5>
-      <p class="texto-suave mb-0">Se mostrarán aquí cuando el módulo de reservas esté listo.</p>
+      {% for r in reservas_recientes %}
+        <div class="d-flex justify-content-between align-items-center gap-3 py-2 border-bottom">
+          <div>
+            <strong>{{ r.actividad_titulo }}</strong>
+            <small class="d-block texto-suave">
+              {{ r.usuario.get_full_name|default:r.usuario.email }} · {{ r.fecha|date:"j M Y" }}
+            </small>
+          </div>
+          <div class="text-end">
+            <strong>{{ r.monto_texto }}</strong>
+            <small class="d-block texto-suave">{{ r.get_estado_display }}</small>
+          </div>
+        </div>
+      {% empty %}
+        <p class="texto-suave mb-0">Aún no hay reservas.</p>
+      {% endfor %}
     </div>
   </div>
   <div class="col-lg-4">

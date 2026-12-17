@@ -276,3 +276,19 @@
   cursor: not-allowed;
   pointer-events: none;
 }
+
+.contacto { display: flex; flex-wrap: wrap; gap: 0.6rem; margin-bottom: 1.5rem; }
+.contacto__item {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.5rem;
+  padding: 0.5rem 1rem;
+  border: 1.5px solid #111;
+  border-radius: 999px;
+  color: #111;
+  font-size: 0.9rem;
+  font-weight: 600;
+  text-decoration: none;
+  overflow-wrap: anywhere;
+}
+.contacto__item:hover { background: #ee4d07; border-color: #ee4d07; color: #fff; }

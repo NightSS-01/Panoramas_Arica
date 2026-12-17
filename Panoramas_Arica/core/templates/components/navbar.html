@@ -17,34 +17,39 @@
 
     <div class="collapse navbar-collapse" id="menuPrincipal">
       <ul class="navbar-nav ms-auto align-items-lg-center gap-lg-2">
-        <li class="nav-item dropdown">
-          <a class="nav-link dropdown-toggle" href="#" role="button"
-             data-bs-toggle="dropdown" aria-expanded="false">
-            <span class="text-accent fw-bold">$</span> CLP
-          </a>
-          <ul class="dropdown-menu">
-            <li><a class="dropdown-item" href="#">CLP</a></li>
-          </ul>
-        </li>
-        <li class="nav-item dropdown">
-          <a class="nav-link dropdown-toggle" href="#" role="button"
-             data-bs-toggle="dropdown" aria-expanded="false">🌐 ES</a>
-          <ul class="dropdown-menu">
-            <li><a class="dropdown-item" href="#">ES</a></li>
-          </ul>
-        </li>
         <li class="nav-item d-none d-lg-block"><span class="nav-divider"></span></li>
       {% if user.is_authenticated %}
         {% if user.rol.codigo == 'usuario' %}
-          <li class="nav-item"><a class="nav-link" href="{% url 'reservas:mis_reservas' %}">Mis reservas</a></li>
+          <li class="nav-item">
+            <a class="nav-link reservas-boton {% if request.resolver_match.view_name == 'reservas:mis_reservas' %}reservas-boton--activo{% endif %}"
+              href="{% url 'reservas:mis_reservas' %}">
+              <i class="bi bi-calendar-check"></i> Mis reservas
+            </a>
+          </li>
+          <li class="nav-item dropdown">
+            <a class="nav-link dropdown-toggle usuario-boton" href="#" role="button"
+              data-bs-toggle="dropdown" aria-expanded="false">
+              <span class="usuario-inicial">{{ user.first_name|default:user.email|slice:":1"|upper }}</span>
+              <span>{{ user.first_name|default:user.email }}</span>
+            </a>
+            <ul class="dropdown-menu dropdown-menu-end usuario-menu">
+              <li>
+                <form method="post" action="{% url 'cuentas:salir' %}">
+                  {% csrf_token %}
+                  <button type="submit" class="dropdown-item">Cerrar sesión</button>
+                </form>
+              </li>
+            </ul>
+          </li>
+        {% else %}
+          <li class="nav-item"><span class="nav-link">{{ user.first_name|default:user.email }}</span></li>
+          <li class="nav-item">
+            <form method="post" action="{% url 'cuentas:salir' %}">
+              {% csrf_token %}
+              <button type="submit" class="btn btn-pill btn-outline-pill">Salir</button>
+            </form>
+          </li>
         {% endif %}
-        <li class="nav-item"><span class="nav-link">{{ user.first_name|default:user.email }}</span></li>
-        <li class="nav-item">
-          <form method="post" action="{% url 'cuentas:salir' %}">
-            {% csrf_token %}
-            <button type="submit" class="btn btn-pill btn-outline-pill">Salir</button>
-          </form>
-        </li>
       {% else %}
         <li class="nav-item"><a class="nav-link" href="{% url 'cuentas:login_proveedores' %}">Soy proveedor</a></li>
         <li class="nav-item"><a class="btn btn-pill btn-outline-pill" href="{% url 'cuentas:login' %}">Iniciar sesión</a></li>
